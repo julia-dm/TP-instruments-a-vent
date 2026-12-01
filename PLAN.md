@@ -18,10 +18,10 @@ Chaque étape indique l'agent à utiliser (voir `.claude/models.md`) et se termi
 
 Ces choix bloquent la suite du projet (modèle de données, fixtures, textes) : **à trancher avant l'étape 4**.
 
-- [ ] Choisir la **famille d'instruments** (remplacer `[VOTRE CHOIX]` dans le `README.md`).
-- [ ] Définir le **public cible**.
-- [ ] Lister les **langues étrangères** de la future traduction (peut attendre l'étape 13).
-- [ ] Reporter ces décisions dans `.claude/MEMORY.md` (section « Décisions »).
+- [x] Choisir la **famille d'instruments** (remplacer `[VOTRE CHOIX]` dans le `README.md`) : **les instruments à vent**.
+- [x] Définir le **public cible** : passionnés de musique, musiciens professionnels et amateurs curieux.
+- [x] Lister les **langues étrangères** de la future traduction (peut attendre l'étape 13) : **anglais**.
+- [x] Reporter ces décisions dans `.claude/MEMORY.md` (section « Décisions ») (fait le 2026-12-01, branche `featute/01-decisions`).
 - [x] Ajouter un `.gitattributes` (fins de ligne LF).
 - [x] Mettre à jour le « Point de reprise » de `.claude/MEMORY.md` (fait le 2026-11-27, branche `feature/03-install-prerequis`).
 
