@@ -30,6 +30,7 @@
 - `public/uploads/products/basson.jpg` — créé
 - `public/uploads/products/saxophone.jpg` — créé
 - `.gitignore` — modifié
+- `PLAN.md` — modifié (cases des étapes 4 et 5 cochées, ajout a posteriori)
 
 ## Résumé des changements
 
