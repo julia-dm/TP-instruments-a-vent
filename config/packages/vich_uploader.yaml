@@ -9,5 +9,6 @@ vich_uploader:
             upload_destination: "%kernel.project_dir%/public/uploads/products"
             namer: Vich\UploaderBundle\Naming\SmartUniqueNamer
             inject_on_load: false
-            delete_on_update: true
-            delete_on_remove: true
+            # Les fichiers restent sur le disque : OrderItem::productImage y fait référence (ADR 0002).
+            delete_on_update: false
+            delete_on_remove: false

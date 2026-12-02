@@ -1,5 +1,41 @@
 # TP-WEB2026-Symfony-With-Claude
 
+## Accès rapide (dev local)
+
+Une fois la stack Docker démarrée :
+
+| Service | URL | Remarque |
+|---------|-----|----------|
+| Site Symfony (Nginx) | <http://localhost:8000> | |
+| phpMyAdmin | <http://localhost:8080> | connexion automatique en `root` |
+| Mailpit (emails) | <http://localhost:8025> | SMTP interne : `mailer:1025` |
+
+MariaDB est aussi exposée sur l'hôte en `127.0.0.1:3306` (port modifiable par `DB_HOST_PORT`).
+
+## Commandes Docker principales
+
+```bash
+# Sous WSL : aligner l'UID/GID de php-fpm sur votre utilisateur (une fois par session ou dans ~/.bashrc)
+export DOCKER_UID=$(id -u) DOCKER_GID=$(id -g)
+
+# Démarrer (et reconstruire si besoin) la stack
+docker compose up -d --build
+
+# Si le port 3306 est déjà pris (MySQL Windows…), choisir un autre port hôte
+DB_HOST_PORT=33307 docker compose up -d --build
+
+# État des services / logs (Ctrl+C pour quitter)
+docker compose ps
+docker compose logs -f
+
+# Ouvrir un shell dans le conteneur php
+docker compose exec php bash
+```
+# alias
+alias dphp='docker compose exec php bash'
+alias dup='docker compose up -d --build'
+alias ddo='docker compose down'
+
 Création d'un site d'e-commerce factice sur les instruments de musique pour les 2 classes de Webdev 2026.
 
 ## Projet instruments de musique
