@@ -4,7 +4,7 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 
 ## Point de reprise
 
-- **2026-12-02** — Branche `feature/05-data-demo` (non commité). Étape 5 de `PLAN.md` terminée, `verificateur` OK : factories Foundry (`src/Factory/`), `AppStory` (6 catégories, 36 produits, 7 utilisateurs, 6 commandes), `AppFixtures` réduit à `AppStory::load()` (nécessaire pour `doctrine:fixtures:load`), 6 images de substitution dans `public/uploads/products/` (script `bin/generer-images-demo.php`). Comptes de démo : `admin@instruments.test` / `admin1234`, `client@instruments.test` / `motdepasse`. Aucun test PHPUnit encore : tests unitaires des entités (plan d'`architecte`) à confier à `testeur`. Prochaine étape : étape 6 (catalogue public).
+- **2026-12-02** — Branche `feature/06-catalogue` (non commité). Étape 6 de `PLAN.md` terminée, `verificateur` OK : `CatalogueController` (`/` → `/catalogue`, `/catalogue/{slug}`, `/produit/{uuid}`), pagination à 12 dans `ProductRepository::findActivePaginated`, filtre Twig `price`, layout « Souffle & Anche » (nom de démo modifiable), miniatures Liip OK. Toujours aucun test PHPUnit : tests des entités et du catalogue (`price`, pagination, 404 produit inactif) à confier à `testeur`. Prochaine étape : étape 7 (authentification).
 
 ## À faire
 

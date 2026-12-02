@@ -1,0 +1,37 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ product.name }}{% endblock %}
+
+{% block body %}
+    <nav class="breadcrumb" aria-label="Fil d'Ariane">
+        <a href="{{ path('app_catalogue') }}">Catalogue</a> &rsaquo;
+        <a href="{{ path('app_catalogue_category', {slug: product.category.slug}) }}">{{ product.category.name }}</a>
+    </nav>
+
+    <div class="detail">
+        <div class="detail-image">
+            {% if product.imageFilename %}
+                <img src="{{ product.imageFilename|imagine_filter('product_detail') }}" alt="{{ product.name }}">
+            {% else %}
+                <img src="{{ asset('images/placeholder.svg') }}" alt="Visuel indisponible">
+            {% endif %}
+        </div>
+        <div class="detail-info">
+            <h1>{{ product.name }}</h1>
+            <p class="card-category"><a href="{{ path('app_catalogue_category', {slug: product.category.slug}) }}">{{ product.category.name }}</a></p>
+            <p class="price price-large">{{ product.priceInCents|price }}</p>
+            {% if product.stock > 0 %}
+                <p class="stock in-stock">En stock ({{ product.stock }} disponible{{ product.stock > 1 ? 's' : '' }})</p>
+            {% else %}
+                <p class="stock out-of-stock">Rupture de stock</p>
+            {% endif %}
+
+            {# Emplacement du bouton « Ajouter au panier » (AddToCartButtonComponent, étape 8) #}
+
+            {% if product.description %}
+                <h2>Description</h2>
+                <p>{{ product.description|nl2br }}</p>
+            {% endif %}
+        </div>
+    </div>
+{% endblock %}
