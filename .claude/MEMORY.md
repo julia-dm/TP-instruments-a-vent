@@ -4,7 +4,7 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 
 ## Point de reprise
 
-- **2026-12-02** — Branche `feature/03-bundles` (non commité). Étape 3 de `PLAN.md` terminée, `verificateur` OK. Paquets installés : Vich 3.0, Liip 2.19 (driver `gd`, filter sets `product_thumb` / `product_detail`), EasyAdmin 5.10, UX Twig/Live/Turbo 3.8, Workflow 7.4, fixtures + Foundry en dev. Les recettes contrib de Vich et Liip n'ont pas été appliquées : leur configuration est maintenue à la main (`config/packages/vich_uploader.yaml`, `liip_imagine.yaml`, `config/routes/liip_imagine.yaml`, `config/bundles.php`). `src/DataFixtures/AppFixtures.php` et `src/Story/AppStory.php` sont des exemples de recette, à remplacer à l'étape 5. Prochaine étape : étape 4 (modèle de données, `architecte` d'abord).
+- **2026-12-02** — Branche `feature/04-datas-model` (non commité). Étape 4 de `PLAN.md` terminée, `verificateur` OK : entités `Category`, `Product`, `User`, `Order`, `OrderItem`, enum `OrderStatus`, migration `Version20261202103639` appliquée (crée aussi `messenger_messages`). Aucun test PHPUnit encore : tests unitaires des entités listés par `architecte` dans son plan, à confier à `testeur`. Configuration Vich et Liip maintenue à la main (recettes contrib non appliquées). `src/DataFixtures/AppFixtures.php` et `src/Story/AppStory.php` sont des exemples de recette, à remplacer à l'étape 5. Prochaine étape : étape 5 (données de démo, `testeur`).
 
 ## À faire
 
@@ -27,9 +27,14 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 
 - Port hôte de MariaDB paramétrable par `DB_HOST_PORT` (3306 par défaut). Sur le PC WSL2, les ports 3306 (MySQL Windows) et 3307 sont pris : lancer `DB_HOST_PORT=33307 docker compose ...`. Le port interne `database:3306` ne change pas (2026-12-02).
 - `strict_types` : exception acceptée pour `config/bundles.php` et `config/reference.php`, que Flex et Symfony réécrivent (2026-12-02).
+- Classement : entité `Category` (liste plate, clé `int`, slug unique, gérable dans EasyAdmin), en ManyToOne obligatoire depuis `Product`. Sous-famille couverte : **les bois uniquement**. 6 types proposés : flûtes traversières, flûtes à bec, clarinettes, hautbois, bassons, saxophones (ADR 0001, 2026-12-02).
+- Modèle de données (ADR 0002, 2026-12-02) : UUIDv7 affecté dans le constructeur (`BINARY(16)` sur MariaDB, paramètres typés `UuidType::NAME`). Clés `int` pour `Category` et `OrderItem`. Montants `INT UNSIGNED` en centimes, prix TTC. `OrderItem` en lecture seule, créé par `OrderItem::snapshot()`, avec `product_id` nullable `ON DELETE SET NULL`. Suppression des images Vich désactivée pour préserver l'historique. `Order` sans `setStatus()` public (marking store dédié à l'étape 9). Schéma : `docs/architecture/database-schema.md`.
 
 ## Points ouverts
 
 - Stack Docker validée sur le PC WSL2 amd64 le 2026-12-02 (5 services Up, `php` en `uid=1000(app)`). `DB_HOST_PORT` documenté dans le README (2026-12-02) ; à reprendre dans `docs/devops/docker-setup.md`.
 
-- Sous-familles à couvrir (bois, cuivres, autres…) et éventuelle entité catégorie / type d'instrument : à trancher à l'étape 4 avec `architecte` — ne pas inventer.
+- ~~Sous-familles à couvrir et éventuelle entité catégorie~~ : tranché le 2026-12-02 (bois uniquement, entité `Category`, ADR 0001).
+- Achat sans compte (invité) : non retenu par défaut (`Order.customer` obligatoire). Si l'utilisateur le veut, il faudra rendre `customer` nullable et copier l'email dans la commande : choix produit à confirmer avant l'étape 9.
+- Frais de port, TVA détaillée, adresse de livraison : non modélisés (prix TTC, `Order.totalInCents` seul). Choix produit à faire avant l'étape 9.
+- Base de test `app_test` : l'utilisateur MariaDB `app` n'a des droits que sur `app`. Il faut un `GRANT` (script d'init dans `docker/`, agent `devops`) avant les tests d'intégration Doctrine.
