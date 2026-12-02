@@ -13,8 +13,11 @@
 /public/assets/
 
 # Uploads produits (VichUploader) et miniatures (LiipImagine)
-/public/uploads/
-/public/media/
+/public/uploads/*
+!/public/uploads/products/
+/public/uploads/products/*
+!/public/uploads/products/.gitkeep
+/public/media/cache/
 
 # PHPUnit
 /.phpunit.cache/

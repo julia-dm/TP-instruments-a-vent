@@ -4,13 +4,13 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 
 ## Point de reprise
 
-- **2026-12-02** — Branche `main` (non commité, à déplacer sur une branche `feature/...`). Étape 2 de `PLAN.md` terminée : squelette Symfony 7.4.25 LTS `webapp` (PHP 8.5.13) généré dans le conteneur `php`, `verificateur` OK, et `http://localhost:8000` renvoie le 404 Symfony (aucune route). `extra.symfony.docker=false` dans `composer.json` : à conserver. Prochaine étape : étape 3 (installation des bundles, agent `dev-symfony`).
+- **2026-12-02** — Branche `feature/03-bundles` (non commité). Étape 3 de `PLAN.md` terminée, `verificateur` OK. Paquets installés : Vich 3.0, Liip 2.19 (driver `gd`, filter sets `product_thumb` / `product_detail`), EasyAdmin 5.10, UX Twig/Live/Turbo 3.8, Workflow 7.4, fixtures + Foundry en dev. Les recettes contrib de Vich et Liip n'ont pas été appliquées : leur configuration est maintenue à la main (`config/packages/vich_uploader.yaml`, `liip_imagine.yaml`, `config/routes/liip_imagine.yaml`, `config/bundles.php`). `src/DataFixtures/AppFixtures.php` et `src/Story/AppStory.php` sont des exemples de recette, à remplacer à l'étape 5. Prochaine étape : étape 4 (modèle de données, `architecte` d'abord).
 
 ## À faire
 
 - [x] Créer la stack Docker de dev (`compose.yaml` : `nginx`, `php` 8.5-fpm, `database` MariaDB 11.4, `phpmyadmin`, `mailer` Mailpit) — agent `devops` (2026-12-01)
 - [x] Générer le squelette Symfony 7.4 LTS `--webapp` — agent `dev-symfony` (2026-12-02)
-- [ ] Installer les bundles de la stack (Vich, Liip, EasyAdmin 5, Symfony UX, fixtures + Foundry)
+- [x] Installer les bundles de la stack (Vich, Liip, EasyAdmin 5, Symfony UX, fixtures + Foundry) — agent `dev-symfony` (2026-12-02)
 - [ ] Rédiger `docs/devops/docker-setup.md` et `docs/architecture/overview.md` — agent `redacteur-docs`
 - [ ] Mettre en place la CI GitHub Actions (préproduction)
 
