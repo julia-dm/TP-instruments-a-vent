@@ -4,12 +4,12 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 
 ## Point de reprise
 
-- **2026-12-01** — Branche `feature/02-docker`. Étape 1 de `PLAN.md` terminée : stack Docker de dev créée (`compose.yaml`, `docker/`), testée sur Mac arm64. Les 5 services démarrent ; le port 8000 renvoie 404 tant que le squelette Symfony n'existe pas. Prochaine étape : étape 2 (squelette Symfony 7.4 `--webapp` dans le conteneur `php`, agent `dev-symfony`), en utilisant le `DATABASE_URL` et le `MAILER_DSN` déjà injectés dans le conteneur `php`.
+- **2026-12-02** — Branche `main` (non commité, à déplacer sur une branche `feature/...`). Étape 2 de `PLAN.md` terminée : squelette Symfony 7.4.25 LTS `webapp` (PHP 8.5.13) généré dans le conteneur `php`, `verificateur` OK, et `http://localhost:8000` renvoie le 404 Symfony (aucune route). `extra.symfony.docker=false` dans `composer.json` : à conserver. Prochaine étape : étape 3 (installation des bundles, agent `dev-symfony`).
 
 ## À faire
 
 - [x] Créer la stack Docker de dev (`compose.yaml` : `nginx`, `php` 8.5-fpm, `database` MariaDB 11.4, `phpmyadmin`, `mailer` Mailpit) — agent `devops` (2026-12-01)
-- [ ] Générer le squelette Symfony 7.4 LTS `--webapp` — agent `dev-symfony`
+- [x] Générer le squelette Symfony 7.4 LTS `--webapp` — agent `dev-symfony` (2026-12-02)
 - [ ] Installer les bundles de la stack (Vich, Liip, EasyAdmin 5, Symfony UX, fixtures + Foundry)
 - [ ] Rédiger `docs/devops/docker-setup.md` et `docs/architecture/overview.md` — agent `redacteur-docs`
 - [ ] Mettre en place la CI GitHub Actions (préproduction)
@@ -25,8 +25,11 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 
 - Docker multi-poste (Mac arm64 + PC WSL2 amd64) : images officielles multi-architecture, sans `platform:` forcé. php-fpm tourne sous l'utilisateur non-root `app`, dont l'UID/GID se règle par `DOCKER_UID`/`DOCKER_GID` (1000 par défaut). Sous WSL, faire `export DOCKER_UID=$(id -u) DOCKER_GID=$(id -g)` puis reconstruire `php`. Choix de `gd` plutôt qu'`imagick` pour Liip (2026-12-01).
 
+- Port hôte de MariaDB paramétrable par `DB_HOST_PORT` (3306 par défaut). Sur le PC WSL2, les ports 3306 (MySQL Windows) et 3307 sont pris : lancer `DB_HOST_PORT=33307 docker compose ...`. Le port interne `database:3306` ne change pas (2026-12-02).
+- `strict_types` : exception acceptée pour `config/bundles.php` et `config/reference.php`, que Flex et Symfony réécrivent (2026-12-02).
+
 ## Points ouverts
 
-- Stack Docker non encore testée sur le PC WSL2 (amd64) : à valider (`docker compose up -d --build`, `docker compose ps`, `docker compose exec php id`). Le projet doit être cloné dans `/home/...`.
+- Stack Docker validée sur le PC WSL2 amd64 le 2026-12-02 (5 services Up, `php` en `uid=1000(app)`). Reste à documenter `DB_HOST_PORT` (commentaire de `compose.yaml` ou `docs/devops/docker-setup.md`).
 
 - Sous-familles à couvrir (bois, cuivres, autres…) et éventuelle entité catégorie / type d'instrument : à trancher à l'étape 4 avec `architecte` — ne pas inventer.

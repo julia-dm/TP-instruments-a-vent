@@ -55,7 +55,8 @@ services:
       - database_data:/var/lib/mysql
     ports:
       # Exposé en local uniquement (client SQL de l'hôte)
-      - "127.0.0.1:3306:3306"
+      # (port hôte surchargeable via DB_HOST_PORT si 3306 est déjà pris, ex. MySQL local sous Windows)
+      - "127.0.0.1:${DB_HOST_PORT:-3306}:3306"
     healthcheck:
       test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
       interval: 5s
