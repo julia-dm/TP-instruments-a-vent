@@ -17,6 +17,13 @@
 !/public/uploads/products/
 /public/uploads/products/*
 !/public/uploads/products/.gitkeep
+# Visuels de démo (bin/generer-images-demo.php), versionnés pour les fixtures
+!/public/uploads/products/flute-traversiere.jpg
+!/public/uploads/products/flute-a-bec.jpg
+!/public/uploads/products/clarinette.jpg
+!/public/uploads/products/hautbois.jpg
+!/public/uploads/products/basson.jpg
+!/public/uploads/products/saxophone.jpg
 /public/media/cache/
 
 # PHPUnit

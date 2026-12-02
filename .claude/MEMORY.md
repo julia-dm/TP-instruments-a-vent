@@ -4,7 +4,7 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 
 ## Point de reprise
 
-- **2026-12-02** — Branche `feature/04-datas-model` (non commité). Étape 4 de `PLAN.md` terminée, `verificateur` OK : entités `Category`, `Product`, `User`, `Order`, `OrderItem`, enum `OrderStatus`, migration `Version20261202103639` appliquée (crée aussi `messenger_messages`). Aucun test PHPUnit encore : tests unitaires des entités listés par `architecte` dans son plan, à confier à `testeur`. Configuration Vich et Liip maintenue à la main (recettes contrib non appliquées). `src/DataFixtures/AppFixtures.php` et `src/Story/AppStory.php` sont des exemples de recette, à remplacer à l'étape 5. Prochaine étape : étape 5 (données de démo, `testeur`).
+- **2026-12-02** — Branche `feature/05-data-demo` (non commité). Étape 5 de `PLAN.md` terminée, `verificateur` OK : factories Foundry (`src/Factory/`), `AppStory` (6 catégories, 36 produits, 7 utilisateurs, 6 commandes), `AppFixtures` réduit à `AppStory::load()` (nécessaire pour `doctrine:fixtures:load`), 6 images de substitution dans `public/uploads/products/` (script `bin/generer-images-demo.php`). Comptes de démo : `admin@instruments.test` / `admin1234`, `client@instruments.test` / `motdepasse`. Aucun test PHPUnit encore : tests unitaires des entités (plan d'`architecte`) à confier à `testeur`. Prochaine étape : étape 6 (catalogue public).
 
 ## À faire
 
@@ -30,6 +30,8 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 - Classement : entité `Category` (liste plate, clé `int`, slug unique, gérable dans EasyAdmin), en ManyToOne obligatoire depuis `Product`. Sous-famille couverte : **les bois uniquement**. 6 types proposés : flûtes traversières, flûtes à bec, clarinettes, hautbois, bassons, saxophones (ADR 0001, 2026-12-02).
 - Modèle de données (ADR 0002, 2026-12-02) : UUIDv7 affecté dans le constructeur (`BINARY(16)` sur MariaDB, paramètres typés `UuidType::NAME`). Clés `int` pour `Category` et `OrderItem`. Montants `INT UNSIGNED` en centimes, prix TTC. `OrderItem` en lecture seule, créé par `OrderItem::snapshot()`, avec `product_id` nullable `ON DELETE SET NULL`. Suppression des images Vich désactivée pour préserver l'historique. `Order` sans `setStatus()` public (marking store dédié à l'étape 9). Schéma : `docs/architecture/database-schema.md`.
 
+- Faker en locale `fr_FR` pour les données de démo (`config/packages/zenstruck_foundry.yaml`) (2026-12-02).
+
 ## Points ouverts
 
 - Stack Docker validée sur le PC WSL2 amd64 le 2026-12-02 (5 services Up, `php` en `uid=1000(app)`). `DB_HOST_PORT` documenté dans le README (2026-12-02) ; à reprendre dans `docs/devops/docker-setup.md`.
@@ -37,4 +39,5 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 - ~~Sous-familles à couvrir et éventuelle entité catégorie~~ : tranché le 2026-12-02 (bois uniquement, entité `Category`, ADR 0001).
 - Achat sans compte (invité) : non retenu par défaut (`Order.customer` obligatoire). Si l'utilisateur le veut, il faudra rendre `customer` nullable et copier l'email dans la commande : choix produit à confirmer avant l'étape 9.
 - Frais de port, TVA détaillée, adresse de livraison : non modélisés (prix TTC, `Order.totalInCents` seul). Choix produit à faire avant l'étape 9.
+- Commandes de démo toutes à l'état `cart` et datées du jour (pas de setter de statut ni de date) : ajouter des commandes `paid`/`shipped`/`cancelled` via le workflow à l'étape 9.
 - Base de test `app_test` : l'utilisateur MariaDB `app` n'a des droits que sur `app`. Il faut un `GRANT` (script d'init dans `docker/`, agent `devops`) avant les tests d'intégration Doctrine.
