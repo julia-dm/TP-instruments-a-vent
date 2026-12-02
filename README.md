@@ -1,5 +1,52 @@
 # TP-WEB2026-Symfony-With-Claude
 
+## Accès rapide (dev local)
+
+Une fois la stack Docker démarrée :
+
+| Service | URL | Remarque |
+|---------|-----|----------|
+| Site Symfony (Nginx) | <http://localhost:8000> | |
+| phpMyAdmin | <http://localhost:8080> | connexion automatique en `root` |
+| Mailpit (emails) | <http://localhost:8025> | SMTP interne : `mailer:1025` |
+
+MariaDB est aussi exposée sur l'hôte en `127.0.0.1:3306` (port modifiable par `DB_HOST_PORT`).
+
+## Commandes Docker principales
+
+```bash
+# Sous WSL : aligner l'UID/GID de php-fpm sur votre utilisateur (une fois par session ou dans ~/.bashrc)
+export DOCKER_UID=$(id -u) DOCKER_GID=$(id -g)
+
+# Démarrer (et reconstruire si besoin) la stack
+docker compose up -d --build
+
+# Si le port 3306 est déjà pris (MySQL Windows…), choisir un autre port hôte
+DB_HOST_PORT=33307 docker compose up -d --build
+
+# État des services / logs (Ctrl+C pour quitter)
+docker compose ps
+docker compose logs -f
+docker compose logs -f php
+
+# Ouvrir un shell dans le conteneur php
+docker compose exec php bash
+
+# Exécuter une commande dans le conteneur php
+docker compose exec php composer install
+docker compose exec php php bin/console cache:clear
+docker compose exec php php bin/console doctrine:migrations:migrate -n
+docker compose exec php php bin/console doctrine:fixtures:load -n
+docker compose exec php php bin/phpunit
+
+# Arrêter la stack (les données sont conservées)
+docker compose stop      # met en pause les conteneurs
+docker compose down      # supprime les conteneurs
+
+# Tout supprimer, y compris la base de données (volumes) — irréversible
+docker compose down -v
+```
+
 Création d'un site d'e-commerce factice sur les instruments de musique pour les 2 classes de Webdev 2026.
 
 ## Projet instruments de musique

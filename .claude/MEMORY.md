@@ -30,6 +30,6 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 
 ## Points ouverts
 
-- Stack Docker validée sur le PC WSL2 amd64 le 2026-12-02 (5 services Up, `php` en `uid=1000(app)`). Reste à documenter `DB_HOST_PORT` (commentaire de `compose.yaml` ou `docs/devops/docker-setup.md`).
+- Stack Docker validée sur le PC WSL2 amd64 le 2026-12-02 (5 services Up, `php` en `uid=1000(app)`). `DB_HOST_PORT` documenté dans le README (2026-12-02) ; à reprendre dans `docs/devops/docker-setup.md`.
 
 - Sous-familles à couvrir (bois, cuivres, autres…) et éventuelle entité catégorie / type d'instrument : à trancher à l'étape 4 avec `architecte` — ne pas inventer.
