@@ -27,25 +27,14 @@ DB_HOST_PORT=33307 docker compose up -d --build
 # État des services / logs (Ctrl+C pour quitter)
 docker compose ps
 docker compose logs -f
-docker compose logs -f php
 
 # Ouvrir un shell dans le conteneur php
 docker compose exec php bash
-
-# Exécuter une commande dans le conteneur php
-docker compose exec php composer install
-docker compose exec php php bin/console cache:clear
-docker compose exec php php bin/console doctrine:migrations:migrate -n
-docker compose exec php php bin/console doctrine:fixtures:load -n
-docker compose exec php php bin/phpunit
-
-# Arrêter la stack (les données sont conservées)
-docker compose stop      # met en pause les conteneurs
-docker compose down      # supprime les conteneurs
-
-# Tout supprimer, y compris la base de données (volumes) — irréversible
-docker compose down -v
 ```
+# alias
+alias dphp='docker compose exec php bash'
+alias dup='docker compose up -d --build'
+alias ddo='docker compose down'
 
 Création d'un site d'e-commerce factice sur les instruments de musique pour les 2 classes de Webdev 2026.
 
