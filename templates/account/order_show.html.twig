@@ -1,0 +1,80 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Commande {{ order.reference }}{% endblock %}
+
+{% block body %}
+    <h1>Commande {{ order.reference }}</h1>
+    <p>
+        Statut : <strong>{{ order.status.label }}</strong><br>
+        Passée le {{ (order.placedAt ?? order.createdAt)|date('d/m/Y à H:i') }}
+    </p>
+
+    <table class="cart-table">
+        <thead>
+            <tr>
+                <th scope="col">Produit</th>
+                <th scope="col">Prix unitaire</th>
+                <th scope="col">Quantité</th>
+                <th scope="col">Sous-total</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in order.items %}
+                <tr>
+                    <td class="cart-product">
+                        {% if item.productImage %}
+                            <img src="{{ item.productImage|imagine_filter('product_thumb') }}" alt="">
+                        {% else %}
+                            <img src="{{ asset('images/placeholder.svg') }}" alt="">
+                        {% endif %}
+                        {% if item.product and item.product.active %}
+                            <a href="{{ path('app_product_show', {id: item.product.id.toRfc4122}) }}">{{ item.productName }}</a>
+                        {% else %}
+                            {{ item.productName }}
+                        {% endif %}
+                    </td>
+                    <td>{{ item.unitPriceInCents|price }}</td>
+                    <td>{{ item.quantity }}</td>
+                    <td>{{ item.lineTotalInCents|price }}</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+        <tfoot>
+            <tr>
+                <th scope="row" colspan="3">Livraison</th>
+                <td>Livraison gratuite</td>
+            </tr>
+            <tr>
+                <th scope="row" colspan="3">Total TTC</th>
+                <td class="price">{{ order.totalInCents|price }}</td>
+            </tr>
+        </tfoot>
+    </table>
+
+    {% set address = order.shippingAddress %}
+    {% if address %}
+        <h2>Adresse de livraison</h2>
+        <address>
+            {{ address.fullName }}<br>
+            {{ address.line1 }}<br>
+            {% if address.line2 %}{{ address.line2 }}<br>{% endif %}
+            {{ address.postalCode }} {{ address.city }}<br>
+            {{ address.country.label }}
+        </address>
+    {% endif %}
+
+    {% if order.status.value == 'pending_payment' %}
+        <h2>Paiement</h2>
+        <p><button type="button" disabled>Payer</button></p>
+        <p class="muted">Paiement disponible prochainement.</p>
+    {% endif %}
+
+    {% if is_granted('ORDER_CANCEL', order) %}
+        <form method="post" action="{{ path('app_account_order_cancel', {id: order.id.toRfc4122}) }}">
+            <input type="hidden" name="_token" data-controller="csrf-protection" value="{{ csrf_token('order-cancel') }}">
+            <button type="submit" class="link-button">Annuler la commande</button>
+        </form>
+    {% endif %}
+
+    <p><a href="{{ path('app_account_orders') }}">Retour à mes commandes</a></p>
+{% endblock %}

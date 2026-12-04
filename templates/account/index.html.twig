@@ -10,4 +10,5 @@
         <dt>Inscrit le</dt>
         <dd>{{ app.user.createdAt|date('d/m/Y') }}</dd>
     </dl>
+    <p><a href="{{ path('app_account_orders') }}">Mes commandes</a></p>
 {% endblock %}

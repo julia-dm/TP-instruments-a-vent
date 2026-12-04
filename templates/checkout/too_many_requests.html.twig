@@ -1,0 +1,9 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Trop de tentatives{% endblock %}
+
+{% block body %}
+    <h1>Trop de tentatives de commande</h1>
+    <p>Merci de patienter avant de réessayer (une heure au maximum).</p>
+    <p><a href="{{ path('app_cart') }}">Retour au panier</a></p>
+{% endblock %}

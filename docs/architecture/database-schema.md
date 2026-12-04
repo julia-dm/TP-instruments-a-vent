@@ -7,6 +7,8 @@ Décisions associées :
 
 - [ADR 0001 — Catégories (bois)](decisions/0001-categorie-instruments-bois.md)
 - [ADR 0002 — Conventions du modèle](decisions/0002-conventions-modele-donnees.md)
+- [ADR 0003 — Panier en session](decisions/0003-panier-session.md)
+- [ADR 0004 — Commande, checkout et workflow `order_process`](decisions/0004-commande-workflow.md) (étape 9 : adresse de livraison, `placedAt`, marking store)
 
 ## Vue d'ensemble
 
@@ -89,7 +91,7 @@ Autres points :
 - `setEmail()` normalise l'adresse en minuscules (`mb_strtolower(trim(...))`), pour que la contrainte d'unicité ne soit pas contournée par la casse.
 - `#[UniqueEntity('email', message: 'Un compte existe déjà avec cette adresse e-mail.')]`.
 - Reprendre les méthodes générées par `make:user` en Symfony 7.4 (`__serialize()` qui stocke un hash `crc32c` du mot de passe, `eraseCredentials()` dépréciée marquée `#[\Deprecated]`), mais avec l'identifiant UUIDv7.
-- Nom, prénom et adresse ne sont pas ajoutés : ils seront décidés à l'étape 7 (compte) ou 9 (livraison).
+- Pas de nom, prénom ni carnet d'adresses sur `User` : l'adresse de livraison est copiée dans chaque commande (embeddable `ShippingAddress`, ADR 0004).
 
 ## `Order`
 
@@ -100,17 +102,40 @@ Autres points :
 | `customer` | `customer_id` | FK vers `` `user`.id `` | non | `ON DELETE RESTRICT` |
 | `status` | `status` | `VARCHAR(20)` | non, défaut `'cart'` | `enumType: OrderStatus::class` ; index `idx_order_status` |
 | `totalInCents` | `total_in_cents` | `INT UNSIGNED` | non, défaut `0` | recalculé par l'entité |
+| `shippingAddress` | `shipping_*` (6 colonnes) | embeddable `ShippingAddress` | oui (voir ci-dessous) | snapshot de l'adresse, figé après `checkout` (ADR 0004) |
+| `placedAt` | `placed_at` | `DATETIME` | oui | date de passage de commande, affectée à l'entrée en `pending_payment` |
 | `items` | — | OneToMany (`mappedBy: 'order'`) | — | `cascade: ['persist']`, `orphanRemoval: true` |
 | `createdAt` | `created_at` | `DATETIME` | non | constructeur ; index `idx_order_created_at` |
 | `updatedAt` | `updated_at` | `DATETIME` | non | constructeur + `PreUpdate` |
 
+Index ajouté à l'étape 9 : `idx_order_customer_created_at (customer_id, created_at)`, pour la page « Mes commandes ».
+
 Comportement :
 
 - Constructeur `__construct(User $customer)` : il affecte l'id, la référence, `status = OrderStatus::Cart`, `totalInCents = 0` et les dates.
-- `getStatus(): OrderStatus`, **sans `setStatus()` public** (ADR 0002). Le marking store du workflow est prévu à l'étape 9.
+- `getStatus(): OrderStatus`, **sans `setStatus()` public** (ADR 0002). Le statut est écrit par le marking store `App\Workflow\OrderStatusMarkingStore`, qui appelle la méthode **privée** `changeStatus(OrderStatus)` par une closure liée. Cette méthode affecte aussi `placedAt` à la première entrée en `pending_payment` (ADR 0004).
+- `shipTo(ShippingAddress $address): void` : permise seulement au statut `cart` (`LogicException` sinon). `getShippingAddress(): ?ShippingAddress` renvoie `null` si l'adresse n'est pas renseignée.
+- Les dates sont lues par `Symfony\Component\Clock\now()`, ce qui permet de les fixer avec `MockClock` dans les fixtures et les tests.
 - `addItem(OrderItem $item): void` : `LogicException` si le statut n'est pas `Cart`, ou si la ligne appartient à une autre commande. Ajoute la ligne puis appelle `recalculateTotal()` (privée).
 - `getItems()` renvoie une `Collection` en lecture. Pas de `removeItem()` à cette étape (inutile avant l'étape 9).
 - Le total n'a **pas** de setter public.
+
+### Embeddable `ShippingAddress` (étape 9)
+
+`App\Entity\Embeddable\ShippingAddress`, `#[ORM\Embeddable]`, intégré par `#[ORM\Embedded(class: ShippingAddress::class, columnPrefix: 'shipping_')]`. Classe `final`, propriétés privées, getters, aucun setter. Le constructeur exige les champs obligatoires.
+
+| Propriété | Colonne | Type SQL | Null | Validation (DTO `ShippingAddressData`) |
+|---|---|---|---|---|
+| `fullName` | `shipping_full_name` | `VARCHAR(100)` | oui | `NotBlank`, `Length(max: 100)` |
+| `line1` | `shipping_line1` | `VARCHAR(150)` | oui | `NotBlank`, `Length(max: 150)` |
+| `line2` | `shipping_line2` | `VARCHAR(150)` | oui | `Length(max: 150)`, facultatif |
+| `postalCode` | `shipping_postal_code` | `VARCHAR(10)` | oui | `NotBlank` + format selon le pays (`FR` : 5 chiffres ; `BE`, `LU`, `CH` : 4 chiffres) |
+| `city` | `shipping_city` | `VARCHAR(100)` | oui | `NotBlank`, `Length(max: 100)` |
+| `country` | `shipping_country` | `CHAR(2)` | oui | `enumType: ShippingCountry::class` ; `NotNull` |
+
+Les colonnes sont nullables parce que Doctrine ne gère pas les embeddables nullables et qu'une commande en `cart` n'a pas encore d'adresse. La présence de l'adresse est garantie par la garde de la transition `checkout`.
+
+`App\Enum\ShippingCountry` : enum `string` (codes ISO 3166-1 alpha-2) avec `label()`. Liste par défaut, à confirmer : `FR`, `BE`, `LU`, `CH`.
 
 ## `OrderItem`
 
@@ -146,7 +171,7 @@ enum OrderStatus: string
 }
 ```
 
-Les valeurs sont exactement les noms des places du futur `state_machine` `order_process` (étape 9). Une méthode `label(): string` (libellé français pour EasyAdmin et Twig) est autorisée. **Aucune** logique de transition dans l'enum : c'est le rôle du workflow.
+Les valeurs sont exactement les noms des places de la `state_machine` `order_process` (`places: 'App\Enum\OrderStatus::*'`). Transitions : `checkout` (`cart` → `pending_payment`), `pay` (`pending_payment` → `paid`), `ship` (`paid` → `shipped`), `cancel` (`cart`, `pending_payment` → `cancelled`) et `refund` (`paid`, `shipped` → `refunded`) ; voir l'ADR 0004. Une méthode `label(): string` (libellé français pour EasyAdmin et Twig) est autorisée. **Aucune** logique de transition dans l'enum : c'est le rôle du workflow.
 
 ## Règles de suppression
 
