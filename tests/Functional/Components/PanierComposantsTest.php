@@ -8,6 +8,7 @@ use App\Entity\Product;
 use App\Factory\CategoryFactory;
 use App\Factory\ProductFactory;
 use App\Service\CartService;
+use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
@@ -32,7 +33,11 @@ final class PanierComposantsTest extends WebTestCase
         return $p;
     }
 
-    /** @return array<string, int>|null */
+    /**
+     * @phpstan-impure Le contenu de la session change entre deux appels.
+     *
+     * @return array<string, int>|null
+     */
     private function sessionPanier(KernelBrowser $client): ?array
     {
         return $client->getRequest()->getSession()->get(CartService::SESSION_KEY);
@@ -153,7 +158,7 @@ final class PanierComposantsTest extends WebTestCase
         $this->assertComponentEmitEvent($panier, 'cart:updated');
 
         $panier->call('clear');
-        self::assertEmpty($this->sessionPanier($client) ?? []);
+        self::assertEmpty($this->sessionPanier($client));
         self::assertStringContainsString('Votre panier est vide', $panier->render()->toString());
     }
 
@@ -182,12 +187,12 @@ final class PanierComposantsTest extends WebTestCase
         $panier = $this->createLiveComponent('CartLiveComponent', [], client: $client);
         self::assertStringNotContainsString('n\'est plus disponible', $panier->render()->toString());
 
-        static::getContainer()->get('doctrine')->getConnection()->executeStatement(
+        self::connexionDbal()->executeStatement(
             'UPDATE product SET is_active = 0 WHERE id = ?',
             [$b->getId()->toBinary()],
         );
 
-        $html = html_entity_decode($panier->refresh()->render()->toString(), ENT_QUOTES);
+        $html = html_entity_decode($panier->refresh()->render()->toString(), \ENT_QUOTES);
         self::assertStringContainsString('n\'est plus disponible', $html);
         self::assertSame([$a->getId()->toRfc4122() => 1], $this->sessionPanier($client));
     }
@@ -205,5 +210,13 @@ final class PanierComposantsTest extends WebTestCase
         $this->ajouter($client, $p, 2);
         $html = $this->createLiveComponent('CartCounter', [], client: $client)->emit('cart:updated')->render()->toString();
         self::assertStringContainsString('Panier (5)', $html, 'Le compteur doit se mettre à jour sur cart:updated.');
+    }
+
+    private static function connexionDbal(): Connection
+    {
+        $connexion = static::getContainer()->get('doctrine')->getConnection();
+        \assert($connexion instanceof Connection);
+
+        return $connexion;
     }
 }

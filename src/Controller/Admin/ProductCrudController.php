@@ -32,6 +32,9 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Validator\Constraints as Assert;
 use Vich\UploaderBundle\Form\Type\VichImageType;
 
+/**
+ * @extends AbstractCrudController<Product>
+ */
 #[IsGranted('ROLE_ADMIN')]
 class ProductCrudController extends AbstractCrudController
 {

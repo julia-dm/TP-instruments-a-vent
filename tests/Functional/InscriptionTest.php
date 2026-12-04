@@ -106,7 +106,7 @@ final class InscriptionTest extends WebTestCase
 
         for ($i = 1; $i <= 5; ++$i) {
             $this->inscrire($client, ['email' => '', 'plainPassword' => ['first' => '', 'second' => '']]);
-            self::assertResponseStatusCodeSame(422, sprintf('La requête %d doit être acceptée par le limiteur.', $i));
+            self::assertResponseStatusCodeSame(422, \sprintf('La requête %d doit être acceptée par le limiteur.', $i));
         }
 
         $this->inscrire($client, ['email' => '', 'plainPassword' => ['first' => '', 'second' => '']]);

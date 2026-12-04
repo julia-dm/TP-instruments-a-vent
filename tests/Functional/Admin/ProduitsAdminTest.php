@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Tests\Functional\Admin;
 
 use App\Entity\Category;
-use App\Entity\Product;
 use App\Factory\CategoryFactory;
 use App\Tests\Support\AdminTrait;
 use App\Tests\Support\ConnexionTrait;
@@ -79,6 +78,7 @@ final class ProduitsAdminTest extends WebTestCase
         return $chemin;
     }
 
+    /** @return array<int|string, mixed> */
     private function ligneProduit(string $id): array
     {
         return (array) $this->connexion()->fetchAssociative(
@@ -352,7 +352,7 @@ final class ProduitsAdminTest extends WebTestCase
         $jeton = $this->jetonSuppression($client);
         $this->posterFormulaire($client, $this->urlAdmin('product', 'delete', $verrouille->getId()->toRfc4122()), ['token' => $jeton]);
 
-        self::assertNotFalse($this->ligneProduit($verrouille->getId()->toRfc4122()), 'Le produit doit exister toujours.');
+        self::assertNotSame([], $this->ligneProduit($verrouille->getId()->toRfc4122()), 'Le produit doit exister toujours.');
         self::assertSame('Produit verrouillé', $this->ligneProduit($verrouille->getId()->toRfc4122())['name']);
         self::assertSame(1, $this->nombreDeProduits(), 'Aucun produit ne doit avoir été supprimé.');
         $client->followRedirect();

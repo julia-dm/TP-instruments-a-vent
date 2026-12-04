@@ -30,7 +30,11 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
-/** Commandes en lecture seule ; seules les transitions `ship`, `cancel` et `refund` sont proposées. */
+/**
+ * Commandes en lecture seule ; seules les transitions `ship`, `cancel` et `refund` sont proposées.
+ *
+ * @extends AbstractCrudController<Order>
+ */
 #[IsGranted('ROLE_ADMIN')]
 class OrderCrudController extends AbstractCrudController
 {
@@ -147,24 +151,36 @@ class OrderCrudController extends AbstractCrudController
             ->onlyOnDetail();
     }
 
+    /**
+     * @param AdminContext<Order> $context
+     */
     #[AdminRoute(path: '/{entityId}/ship', name: 'ship', options: ['methods' => ['POST']])]
     public function ship(AdminContext $context, Request $request): Response
     {
         return $this->applyTransition($context, $request, 'ship');
     }
 
+    /**
+     * @param AdminContext<Order> $context
+     */
     #[AdminRoute(path: '/{entityId}/cancel', name: 'cancel', options: ['methods' => ['POST']])]
     public function cancel(AdminContext $context, Request $request): Response
     {
         return $this->applyTransition($context, $request, 'cancel');
     }
 
+    /**
+     * @param AdminContext<Order> $context
+     */
     #[AdminRoute(path: '/{entityId}/refund', name: 'refund', options: ['methods' => ['POST']])]
     public function refund(AdminContext $context, Request $request): Response
     {
         return $this->applyTransition($context, $request, 'refund');
     }
 
+    /**
+     * @param AdminContext<Order> $context
+     */
     private function applyTransition(AdminContext $context, Request $request, string $transition): RedirectResponse
     {
         $order = $context->getEntity()->getInstance();

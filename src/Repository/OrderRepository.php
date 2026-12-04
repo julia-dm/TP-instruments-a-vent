@@ -31,7 +31,7 @@ class OrderRepository extends ServiceEntityRepository
      */
     public function findPlacedByCustomer(User $customer): array
     {
-        /** @var list<Order> */
+        /* @var list<Order> */
         return $this->createQueryBuilder('o')
             ->where('o.customer = :customer')
             ->andWhere('o.status != :cart')

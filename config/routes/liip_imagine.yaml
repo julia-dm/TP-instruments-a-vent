@@ -1,2 +1,11 @@
-liip_imagine:
-    resource: "@LiipImagineBundle/Resources/config/routing.yaml"
+# Seule la route « filter » du bundle est exposée : la route runtime
+# (/media/cache/resolve/{filter}/rc/{hash}/{path}), inutilisée par le projet, est volontairement omise.
+liip_imagine_filter:
+    path: /media/cache/resolve/{filter}/{path}
+    defaults:
+        _controller: '%liip_imagine.controller.filter_action%'
+    methods:
+        - GET
+    requirements:
+        filter: '[A-z0-9_-]*'
+        path: .+

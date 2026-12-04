@@ -21,12 +21,12 @@ final class PriceExtension
         $reste = $abs % 100;
 
         // Espace insécable fine comme séparateur de milliers, virgule décimale
-        return sprintf(
+        return \sprintf(
             '%s%s,%02d %s',
             $sign,
             number_format($euros, 0, '', "\u{202F}"),
             $reste,
-            "€",
+            '€',
         );
     }
 }

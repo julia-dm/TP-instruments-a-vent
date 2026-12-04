@@ -99,6 +99,7 @@ final class StockDecrementerTest extends KernelTestCase
         $this->connexion()->executeStatement('DELETE FROM product WHERE id = ?', [$flute->getId()->toBinary()]);
         $this->em()->clear();
         $order = $this->em()->find(Order::class, $id);
+        \assert($order instanceof Order);
         self::assertNull($order->getItems()[0]->getProduct(), 'ON DELETE SET NULL : la ligne garde son snapshot mais plus de produit.');
 
         try {

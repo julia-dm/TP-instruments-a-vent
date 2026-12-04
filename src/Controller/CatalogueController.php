@@ -55,7 +55,7 @@ final class CatalogueController extends AbstractController
     private function listing(CatalogueQuery $query, ?Category $category): Response
     {
         $paginator = $this->products->findActivePaginated($query->page, $category);
-        $pages = max(1, (int) ceil(count($paginator) / ProductRepository::PER_PAGE));
+        $pages = max(1, (int) ceil(\count($paginator) / ProductRepository::PER_PAGE));
 
         if ($query->page > $pages) {
             throw new NotFoundHttpException('Page inexistante.');

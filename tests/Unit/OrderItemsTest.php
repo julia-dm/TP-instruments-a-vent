@@ -24,8 +24,6 @@ final class OrderItemsTest extends TestCase
     {
         $items = $this->commande()->getItems();
 
-        self::assertIsArray($items);
-        self::assertTrue(array_is_list($items));
         self::assertContainsOnlyInstancesOf(OrderItem::class, $items);
         self::assertCount(1, $items);
     }

@@ -23,7 +23,11 @@ final class CommandesAdminTest extends WebTestCase
     use PaiementTrait;
     use ResetDatabase;
 
-    /** @return array{0: KernelBrowser, 1: Order} */
+    /**
+     * @param list<string> $transitions
+     *
+     * @return array{0: KernelBrowser, 1: Order}
+     */
     private function scenario(array $transitions, int $stock = 5, string $nom = 'Flûte test'): array
     {
         $client = $this->creerClient();
@@ -195,6 +199,7 @@ final class CommandesAdminTest extends WebTestCase
     {
         [$client, $order] = $this->scenario(['checkout', 'pay'], stock: 5);
         $produit = $order->getItems()[0]->getProduct();
+        \assert(null !== $produit);
         $jeton = $this->jetonTransition($client, $this->id($order), 'refund');
 
         $client->request('POST', $this->urlAdmin('order', 'refund', $this->id($order)), ['_token' => $jeton]);
@@ -223,6 +228,7 @@ final class CommandesAdminTest extends WebTestCase
     {
         [$client, $order] = $this->scenario(['checkout', 'pay'], nom: 'Flûte disparue');
         $produit = $order->getItems()[0]->getProduct();
+        \assert(null !== $produit);
         $this->connexion()->executeStatement('DELETE FROM product WHERE id = ?', [$produit->getId()->toBinary()]);
 
         $client->request('GET', $this->urlAdmin('order', 'detail', $this->id($order)));
@@ -240,7 +246,7 @@ final class CommandesAdminTest extends WebTestCase
         $client->request('GET', $this->urlAdmin('order', 'detail', $this->id($order)));
 
         self::assertResponseIsSuccessful();
-        $html = $client->getResponse()->getContent();
+        $html = (string) $client->getResponse()->getContent();
         self::assertStringNotContainsString('<script>alert(1)</script>', $html, 'Le nom du snapshot ne doit pas être injecté brut.');
         self::assertStringContainsString('&lt;script&gt;alert(1)&lt;/script&gt;', $html, 'Le nom doit être échappé.');
     }

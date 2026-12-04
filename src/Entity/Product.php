@@ -56,7 +56,7 @@ class Product
         mimeTypes: ['image/jpeg', 'image/png', 'image/webp'],
         maxWidth: 6000,
         maxHeight: 6000,
-        maxPixels: 25_000_000,
+        maxPixels: 16_000_000,
         maxWidthMessage: 'L\'image est trop large ({{ width }} px) : {{ max_width }} px au maximum.',
         maxHeightMessage: 'L\'image est trop haute ({{ height }} px) : {{ max_height }} px au maximum.',
         maxPixelsMessage: 'L\'image est trop grande ({{ pixels }} pixels) : {{ max_pixels }} pixels au maximum.',

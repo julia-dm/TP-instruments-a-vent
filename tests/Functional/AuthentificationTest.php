@@ -56,7 +56,7 @@ final class AuthentificationTest extends WebTestCase
 
         foreach (['/connexion', '/inscription'] as $url) {
             $client->request('GET', $url);
-            self::assertResponseRedirects('/catalogue', 302, sprintf('%s doit rediriger un utilisateur connecté.', $url));
+            self::assertResponseRedirects('/catalogue', 302, \sprintf('%s doit rediriger un utilisateur connecté.', $url));
         }
     }
 

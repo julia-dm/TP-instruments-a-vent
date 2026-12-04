@@ -41,7 +41,7 @@ final class ProductRepositoryTest extends KernelTestCase
 
         $page1 = iterator_to_array($this->depot()->findActivePaginated(1, null, 2), false);
         $page3 = iterator_to_array($this->depot()->findActivePaginated(3, null, 2), false);
-        $total = count($this->depot()->findActivePaginated(1, null, 2));
+        $total = \count($this->depot()->findActivePaginated(1, null, 2));
 
         self::assertCount(2, $page1);
         self::assertCount(1, $page3, 'La dernière page contient le reste.');

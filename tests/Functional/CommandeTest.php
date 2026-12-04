@@ -6,7 +6,6 @@ namespace App\Tests\Functional;
 
 use App\Entity\Order;
 use App\Entity\Product;
-use App\Entity\User;
 use App\Enum\OrderStatus;
 use App\Factory\CategoryFactory;
 use App\Factory\ProductFactory;
@@ -92,7 +91,7 @@ final class CommandeTest extends WebTestCase
         $client->request('GET', '/commande');
 
         self::assertResponseRedirects();
-        self::assertStringEndsWith('/connexion', $client->getResponse()->headers->get('Location'));
+        self::assertStringEndsWith('/connexion', (string) $client->getResponse()->headers->get('Location'));
     }
 
     public function testApresConnexionRetourALaCommandeAvecLePanierConserve(): void
@@ -107,7 +106,7 @@ final class CommandeTest extends WebTestCase
         $this->seConnecter($client, self::EMAIL, self::MOT_DE_PASSE);
 
         self::assertResponseRedirects();
-        self::assertStringEndsWith('/commande', $client->getResponse()->headers->get('Location'), 'Le target path doit ramener à /commande.');
+        self::assertStringEndsWith('/commande', (string) $client->getResponse()->headers->get('Location'), 'Le target path doit ramener à /commande.');
         $client->followRedirect();
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('.cart-table tbody', $produit->getName(), 'Le panier doit être conservé.');
@@ -158,7 +157,7 @@ final class CommandeTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('tfoot', 'Livraison gratuite');
-        $total = preg_replace('/\s+/u', ' ', $client->getCrawler()->filter('tfoot .price')->text());
+        $total = (string) preg_replace('/\s+/u', ' ', $client->getCrawler()->filter('tfoot .price')->text());
         self::assertStringContainsString('2 469,12', $total);
     }
 
@@ -181,7 +180,7 @@ final class CommandeTest extends WebTestCase
         self::assertSame(OrderStatus::PendingPayment, $order->getStatus());
         self::assertSame(2 * 123456 + 5000, $order->getTotalInCents(), 'Total exact en centimes.');
         self::assertSame(self::EMAIL, $order->getCustomer()->getEmail());
-        self::assertSame('Paris', $order->getShippingAddress()->getCity());
+        self::assertSame('Paris', $order->getShippingAddress()?->getCity());
         self::assertCount(2, $order->getItems());
 
         self::assertResponseRedirects('/compte/commandes/'.$order->getId()->toRfc4122());
@@ -307,7 +306,9 @@ final class CommandeTest extends WebTestCase
 
         // Le noyau est redémarré entre deux requêtes : on relit le produit dans l'EntityManager courant.
         $em = $this->em();
-        $em->find(Product::class, $produit->getId())->setPriceInCents(5100);
+        $enBase = $em->find(Product::class, $produit->getId());
+        \assert($enBase instanceof Product);
+        $enBase->setPriceInCents(5100);
         $em->flush();
         $this->soumettre($client, $form);
 

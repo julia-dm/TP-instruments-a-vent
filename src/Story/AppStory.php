@@ -12,6 +12,7 @@ use App\Factory\ProductFactory;
 use App\Factory\UserFactory;
 use Symfony\Component\Clock\Clock;
 use Symfony\Component\Clock\MockClock;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Zenstruck\Foundry\Attribute\AsFixture;
 use Zenstruck\Foundry\Story;
 
@@ -116,16 +117,26 @@ final class AppStory extends Story
         ],
     ];
 
+    public function __construct(
+        #[Autowire('%kernel.environment%')]
+        private readonly string $environment = 'dev',
+        #[Autowire(env: 'DEMO_ADMIN_PASSWORD')]
+        private readonly string $demoAdminPassword = '',
+        #[Autowire(env: 'DEMO_CLIENT_PASSWORD')]
+        private readonly string $demoClientPassword = '',
+    ) {
+    }
+
     public function build(): void
     {
-        // Comptes aux identifiants connus.
+        // Comptes aux identifiants connus (valeurs par défaut en dev/test seulement).
         UserFactory::new()->admin()->create([
             'email' => self::ADMIN_EMAIL,
-            'plainPassword' => self::ADMIN_PASSWORD,
+            'plainPassword' => $this->motDePasse('DEMO_ADMIN_PASSWORD', $this->demoAdminPassword, self::ADMIN_PASSWORD),
         ]);
         $client = UserFactory::createOne([
             'email' => self::CLIENT_EMAIL,
-            'plainPassword' => self::CLIENT_PASSWORD,
+            'plainPassword' => $this->motDePasse('DEMO_CLIENT_PASSWORD', $this->demoClientPassword, self::CLIENT_PASSWORD),
         ]);
 
         // Catégories (fixes, ADR 0001) et produits.
@@ -175,7 +186,7 @@ final class AppStory extends Story
         foreach ($parcours as $transitions) {
             $plan[] = [$client, $transitions];
         }
-        foreach (array_slice($clients, 0, 5) as $i => $acheteur) {
+        foreach (\array_slice($clients, 0, 5) as $i => $acheteur) {
             $plan[] = [$acheteur, $parcours[$i % \count($parcours)]];
             $plan[] = [$acheteur, $parcours[($i + 2) % \count($parcours)]];
         }
@@ -200,5 +211,21 @@ final class AppStory extends Story
         } finally {
             Clock::set($horlogeInitiale);
         }
+    }
+
+    /**
+     * En dev/test : la variable d'environnement si renseignée, sinon la valeur de démo connue.
+     * Ailleurs : la variable est obligatoire, jamais de mot de passe par défaut.
+     */
+    private function motDePasse(string $variable, string $valeur, string $parDefaut): string
+    {
+        if ('' !== $valeur) {
+            return $valeur;
+        }
+        if (\in_array($this->environment, ['dev', 'test'], true)) {
+            return $parDefaut;
+        }
+
+        throw new \LogicException(\sprintf('Fixtures de démo refusées en environnement « %s » : la variable %s doit être définie (non vide).', $this->environment, $variable));
     }
 }

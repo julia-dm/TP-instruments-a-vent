@@ -26,7 +26,9 @@ final class OrderTest extends TestCase
 
     protected function tearDown(): void
     {
-        Clock::set($this->horlogeInitiale);
+        if (null !== $this->horlogeInitiale) {
+            Clock::set($this->horlogeInitiale);
+        }
     }
 
     private function adresse(): ShippingAddress

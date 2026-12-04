@@ -60,6 +60,7 @@ final class PaymentProcessorIntegrationTest extends KernelTestCase
         $doctrine = static::getContainer()->get('doctrine');
         $doctrine->resetManager();
         $relue = $doctrine->getManager()->find(Order::class, $idCommande);
+        \assert($relue instanceof Order);
         self::assertSame('pending_payment', $relue->getStatus()->value, 'La commande doit rester en attente de paiement.');
         self::assertSame(10, $this->stockEnBase($flute), 'Le stock de la flûte (1re ligne, suffisante) doit être intact : rollback.');
         self::assertSame(1, $this->stockEnBase($basson));

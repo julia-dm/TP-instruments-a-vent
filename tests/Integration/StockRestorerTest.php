@@ -79,6 +79,7 @@ final class StockRestorerTest extends KernelTestCase
         $this->connexion()->executeStatement('DELETE FROM product WHERE id = ?', [$supprime->getId()->toBinary()]);
         $this->em()->clear();
         $order = $this->em()->find(Order::class, $id);
+        \assert($order instanceof Order);
 
         $this->transitioner()->applyLocked($order, 'refund');
 

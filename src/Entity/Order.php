@@ -99,7 +99,11 @@ class Order
         return $this->totalInCents;
     }
 
-    /** Copie en lecture seule : les lignes ne s'ajoutent que par OrderItem::snapshot(). @return list<OrderItem> */
+    /**
+     * Copie en lecture seule : les lignes ne s'ajoutent que par OrderItem::snapshot().
+     *
+     * @return list<OrderItem>
+     */
     public function getItems(): array
     {
         return $this->items->getValues();
@@ -160,7 +164,7 @@ class Order
      * Seul point d'écriture du statut, appelé uniquement par le marking store du workflow
      * `order_process` (App\Workflow\OrderStatusMarkingStore).
      */
-    private function changeStatus(OrderStatus $status): void
+    private function changeStatus(OrderStatus $status): void // @phpstan-ignore method.unused (appelée par une closure liée du marking store)
     {
         if (OrderStatus::PendingPayment === $status && null === $this->placedAt) {
             $this->placedAt = now();

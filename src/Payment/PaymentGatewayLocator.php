@@ -20,11 +20,7 @@ final class PaymentGatewayLocator
     public function get(string $name): PaymentGatewayInterface
     {
         if ('' === $name || !$this->gateways->has($name)) {
-            throw new PaymentGatewayUnavailableException(\sprintf(
-                'Passerelle de paiement « %s » inconnue ou non configurée (disponibles : %s).',
-                $name,
-                implode(', ', array_keys($this->gateways->getProvidedServices())),
-            ));
+            throw new PaymentGatewayUnavailableException(\sprintf('Passerelle de paiement « %s » inconnue ou non configurée (disponibles : %s).', $name, implode(', ', array_keys($this->gateways->getProvidedServices()))));
         }
 
         return $this->gateways->get($name);

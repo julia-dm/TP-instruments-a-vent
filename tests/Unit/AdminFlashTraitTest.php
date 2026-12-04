@@ -7,10 +7,10 @@ namespace App\Tests\Unit;
 use App\Controller\Admin\AdminFlashTrait;
 use PHPUnit\Framework\TestCase;
 
-/** EasyAdmin affiche les flashs avec `|raw` : le trait doit échapper le HTML. */
+/** L'échappement est fait par le gabarit surchargé (voir FlashAdminEchappeTest) : le trait ne pré-échappe pas (double échappement). */
 final class AdminFlashTraitTest extends TestCase
 {
-    public function testUnMessageContenantUnScriptEstEchappe(): void
+    public function testLeMessageEstTransmisTelQuelSansDoubleEchappement(): void
     {
         $controleur = new class {
             use AdminFlashTrait;
@@ -29,10 +29,8 @@ final class AdminFlashTraitTest extends TestCase
             }
         };
 
-        $controleur->ajouter('danger', 'Commande <script>alert("x")</script> & \'test\'');
+        $controleur->ajouter('danger', 'L\'action <b>a échoué</b> & test');
 
-        self::assertSame('danger', $controleur->flashs[0][0]);
-        self::assertStringNotContainsString('<script>', $controleur->flashs[0][1], 'Le HTML doit être échappé.');
-        self::assertSame('Commande &lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt; &amp; &#039;test&#039;', $controleur->flashs[0][1]);
+        self::assertSame([['danger', 'L\'action <b>a échoué</b> & test']], $controleur->flashs);
     }
 }
