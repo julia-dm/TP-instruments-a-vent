@@ -12,6 +12,7 @@ use App\Entity\User;
 use App\Enum\OrderStatus;
 use App\Enum\ShippingCountry;
 use App\Workflow\OrderStatusMarkingStore;
+use App\Workflow\OrderTransitionContext;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Workflow\Exception\LogicException as WorkflowLogicException;
 use Symfony\Component\Workflow\Marking;
@@ -126,12 +127,23 @@ final class OrderWorkflowTest extends KernelTestCase
         $workflow->apply($order, 'checkout');
         self::assertSame(OrderStatus::PendingPayment, $order->getStatus());
         self::assertNotNull($order->getPlacedAt());
-        $workflow->apply($order, 'pay');
+        // `pay` hors fixtures exige OrderTransitioner (transaction) : ici on déclare l'origine « fixtures ».
+        $workflow->apply($order, 'pay', [OrderTransitionContext::SOURCE => OrderTransitionContext::SOURCE_FIXTURES]);
         self::assertSame(OrderStatus::Paid, $order->getStatus());
         $workflow->apply($order, 'ship');
         self::assertSame(OrderStatus::Shipped, $order->getStatus());
         $workflow->apply($order, 'refund');
         self::assertSame(OrderStatus::Refunded, $order->getStatus());
+    }
+
+    public function testPayHorsTransactionEtHorsFixturesEstRefuseParLaGardeDuStock(): void
+    {
+        $order = $this->commandeAuStatut(OrderStatus::PendingPayment);
+
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessage('transaction active');
+
+        $this->workflow()->apply($order, 'pay');
     }
 
     public function testGardeCheckoutBloqueUneCommandeVideSansAdresse(): void

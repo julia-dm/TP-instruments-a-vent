@@ -70,7 +70,7 @@ Toutes les commandes CLI (Composer, Symfony Console, PHPUnit) doivent être exé
 ### 4.4 Paiement Factice (Sandbox Payment)
 - **Mode Simulation Interne :** Par défaut, un contrôleur `FakePaymentController` affiche une interface imitant une passerelle bancaire avec 3 boutons d'action :
   1. *Simuler Succès* (déclenche la transition `pay` du workflow).
-  2. *Simuler Échec / Fonds insuffisants* (retour au checkout avec message Flash).
+  2. *Simuler Échec / Fonds insuffisants* (aucune transition : retour au récapitulatif de la commande, toujours `pending_payment`, avec message Flash et possibilité de réessayer — le panier a déjà été vidé au checkout, voir ADR 0005).
   3. *Simuler Abandon* (transition vers `cancelled`).
 - **Architecture Extensible :** Isoler la logique derrière une interface `PaymentGatewayInterface` pour permettre de basculer facilement vers Stripe Test Mode (via le composant `Webhook` de Symfony) sans toucher aux contrôleurs.
 

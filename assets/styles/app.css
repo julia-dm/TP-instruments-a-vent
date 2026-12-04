@@ -86,3 +86,8 @@ img { max-width: 100%; height: auto; display: block; }
 .cart-product { display: flex; align-items: center; gap: .8rem; }
 .cart-product img { width: 56px; height: 56px; object-fit: cover; border-radius: 4px; }
 .cart-qty span { display: inline-block; min-width: 2rem; text-align: center; }
+
+/* Fausse passerelle de paiement : volontairement distincte du site */
+.fake-gateway { max-width: 480px; margin: 2rem auto; padding: 1.5rem; background: #f2f2f2; border: 2px dashed #777; border-radius: 6px; font-family: monospace; }
+.fake-gateway-banner { background: #444; color: #fff; padding: .6rem .8rem; margin: 0 0 1rem; text-align: center; }
+.fake-gateway-actions form { margin-bottom: .6rem; }

@@ -1,0 +1,23 @@
+{% autoescape false %}
+Merci pour votre commande
+
+Votre commande {{ reference }} passée le {{ placedAt }} est bien payée.
+
+{% for line in lines %}
+- {{ line.productName }} : {{ line.quantity }} x {{ line.unitPriceInCents|price }} = {{ line.lineTotalInCents|price }}
+{% endfor %}
+
+Total TTC : {{ totalInCents|price }}
+{% if address %}
+
+Adresse de livraison :
+{{ address.fullName }}
+{{ address.line1 }}
+{% if address.line2 %}{{ address.line2 }}
+{% endif %}
+{{ address.postalCode }} {{ address.city }}
+{{ address.country }}
+{% endif %}
+
+Boutique de démonstration : aucun paiement réel n'a eu lieu et aucun article ne sera expédié.
+{% endautoescape %}

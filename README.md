@@ -10,7 +10,7 @@ Une fois la stack Docker démarrée :
 | phpMyAdmin | <http://localhost:8080> | connexion automatique en `root` |
 | Mailpit (emails) | <http://localhost:8025> | SMTP interne : `mailer:1025` |
 
-MariaDB est aussi exposée sur l'hôte en `127.0.0.1:3306` (port modifiable par `DB_HOST_PORT`).
+MariaDB est aussi exposée sur l'hôte en `127.0.0.1:3306` (port modifiable par `DB_HOST_PORT`). Tous les ports de dev (site, phpMyAdmin, Mailpit) sont publiés sur `127.0.0.1` uniquement ; `DEV_BIND_ADDRESS=0.0.0.0` les ouvre au réseau (déconseillé). Cas WSL2 : voir [docs/devops/docker-setup.md](docs/devops/docker-setup.md).
 
 ## Commandes Docker principales
 
@@ -37,6 +37,22 @@ alias dup='docker compose up -d --build'
 alias ddo='docker compose down'
 
 Création d'un site d'e-commerce factice sur les instruments de musique pour les 2 classes de Webdev 2026.
+
+## Worker Messenger (e-mails)
+
+Le service `worker` consomme la file Messenger `async` (e-mail de confirmation de commande) et les envoie vers Mailpit : <http://localhost:8025>. Il démarre avec la stack (`docker compose up -d`).
+
+```bash
+docker compose logs -f worker      # suivre le worker
+docker compose restart worker      # OBLIGATOIRE après modification du code des handlers ou de la config (le worker garde le code en mémoire)
+
+# Si le worker est arrêté : consommer à la main
+docker compose exec php php bin/console messenger:consume async --limit=10
+```
+
+Messages en échec (données personnelles, jamais purgés automatiquement) : `docker compose exec php php bin/console messenger:failed:show`, `messenger:failed:retry`, `messenger:failed:remove <id|--all>`. Purge planifiée à prévoir en préprod (étape 13).
+
+Sur un poste neuf, le worker redémarre en boucle tant que `vendor/` n'existe pas : lancer `docker compose exec php composer install`. Détails : [docs/devops/docker-setup.md](docs/devops/docker-setup.md).
 
 ## Base de test (PHPUnit)
 
@@ -92,7 +108,7 @@ L'objectif est de produire un code de qualité production (architecture propre, 
 
 En `WSL` sous Windows 11, utilisation d'images Docker
 
-5 services : `nginx`, `php` (8.5-fpm), `database` (MariaDB 11.4), `phpmyadmin`, `mailer` (Mailpit). 
+6 services : `nginx`, `php` (8.5-fpm), `worker` (Messenger), `database` (MariaDB 11.4), `phpmyadmin`, `mailer` (Mailpit). 
 - **Langage :** PHP 8.5+ (`declare(strict_types=1);` obligatoire en haut de chaque fichier PHP).
 - **ORM :** Doctrine ORM 3.x (Migrations obligatoires, aucun `doctrine:schema:update --force`).
 - **Front-end :** Twig + **AssetMapper** (zéro Node.js / Webpack) + **Symfony UX** (`ux-twig-component`, `ux-live-component`, `ux-turbo`).

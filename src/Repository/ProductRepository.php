@@ -8,8 +8,10 @@ use App\Entity\Category;
 use App\Entity\Product;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\ArrayParameterType;
+use Doctrine\DBAL\ParameterType;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 use Doctrine\Persistence\ManagerRegistry;
+use Symfony\Bridge\Doctrine\Types\UuidType;
 use Symfony\Component\Uid\Uuid;
 
 /**
@@ -75,5 +77,47 @@ class ProductRepository extends ServiceEntityRepository
         }
 
         return $indexed;
+    }
+
+    /**
+     * Décrémente le stock de façon atomique : l'UPDATE conditionnel ne réussit que si le stock suffit.
+     * À appeler dans une transaction (verrou de ligne posé par l'UPDATE).
+     */
+    public function decrementStock(Uuid $id, int $quantity): bool
+    {
+        $affected = $this->getEntityManager()->getConnection()->executeStatement(
+            'UPDATE product SET stock = stock - :q WHERE id = :id AND stock >= :q',
+            ['q' => $quantity, 'id' => $id],
+            ['q' => ParameterType::INTEGER, 'id' => UuidType::NAME],
+        );
+
+        return 1 === $affected;
+    }
+
+    /**
+     * Stocks courants (lecture directe en base, sans passer par l'identity map), indexés par UUID RFC 4122.
+     *
+     * @param list<Uuid> $ids
+     *
+     * @return array<string, int>
+     */
+    public function findStocksByIds(array $ids): array
+    {
+        if ([] === $ids) {
+            return [];
+        }
+
+        $rows = $this->getEntityManager()->getConnection()->fetchAllAssociative(
+            'SELECT id, stock FROM product WHERE id IN (:ids)',
+            ['ids' => array_map(static fn (Uuid $id): string => $id->toBinary(), $ids)],
+            ['ids' => ArrayParameterType::BINARY],
+        );
+
+        $stocks = [];
+        foreach ($rows as $row) {
+            $stocks[Uuid::fromBinary((string) $row['id'])->toRfc4122()] = (int) $row['stock'];
+        }
+
+        return $stocks;
     }
 }

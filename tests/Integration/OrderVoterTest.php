@@ -77,6 +77,34 @@ final class OrderVoterTest extends KernelTestCase
         );
     }
 
+    #[\PHPUnit\Framework\Attributes\DataProvider('tousLesStatuts')]
+    public function testPaiementAutoriseUniquementAuProprietaireEnAttenteDePaiement(OrderStatus $statut): void
+    {
+        $client = new User();
+        $attendu = OrderStatus::PendingPayment === $statut ? VoterInterface::ACCESS_GRANTED : VoterInterface::ACCESS_DENIED;
+
+        self::assertSame(
+            $attendu,
+            $this->voter()->vote($this->jeton($client), $this->commande($client, $statut), [OrderVoter::PAY]),
+            \sprintf('Paiement depuis « %s » : résultat inattendu.', $statut->value),
+        );
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('tousLesStatuts')]
+    public function testUnAutreClientNePeutJamaisPayer(OrderStatus $statut): void
+    {
+        $order = $this->commande(new User(), $statut);
+
+        self::assertSame(VoterInterface::ACCESS_DENIED, $this->voter()->vote($this->jeton(new User()), $order, [OrderVoter::PAY]));
+    }
+
+    public function testUnVisiteurAnonymeNePeutPasPayer(): void
+    {
+        $order = $this->commande(new User(), OrderStatus::PendingPayment);
+
+        self::assertSame(VoterInterface::ACCESS_DENIED, $this->voter()->vote(new NullToken(), $order, [OrderVoter::PAY]));
+    }
+
     public function testUnVisiteurAnonymeEstRefuse(): void
     {
         $order = $this->commande(new User(), OrderStatus::PendingPayment);

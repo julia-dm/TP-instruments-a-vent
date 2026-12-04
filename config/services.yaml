@@ -21,3 +21,9 @@ services:
 
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones
+
+    # Passerelle de paiement active, choisie par la variable PAYMENT_GATEWAY (fake, plus tard stripe)
+    App\Payment\PaymentGatewayInterface:
+        autoconfigure: false # sinon l'alias se retrouve lui-même dans le locator (tag app.payment_gateway)
+        factory: ['@App\Payment\PaymentGatewayLocator', 'get']
+        arguments: ['%env(PAYMENT_GATEWAY)%']

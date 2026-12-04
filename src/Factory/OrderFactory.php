@@ -9,6 +9,7 @@ use App\Entity\Order;
 use App\Entity\OrderItem;
 use App\Entity\Product;
 use App\Enum\ShippingCountry;
+use App\Workflow\OrderTransitionContext;
 use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Component\Workflow\WorkflowInterface;
 use Zenstruck\Foundry\Persistence\PersistentObjectFactory;
@@ -17,8 +18,8 @@ use Zenstruck\Foundry\Persistence\PersistentObjectFactory;
  * Une commande n'a pas de setStatus() : elle naît à l'état `cart` et avance uniquement par les
  * transitions du workflow `order_process` (withTransitions), appliquées avant la persistance.
  * Les lignes sont créées via OrderItem::snapshot() ; le total est recalculé par l'entité (centimes).
- * Le contexte `['source' => 'fixtures']` est transmis à apply() : le futur subscriber de `pay`
- * (étape 10) devra l'ignorer pour ne pas envoyer d'e-mails ni toucher aux stocks de démo.
+ * Le contexte `source = fixtures` est transmis à apply() : le subscriber de `pay`
+ * (OrderPaidSubscriber) l'ignore pour ne pas envoyer d'e-mails ni toucher aux stocks de démo.
  *
  * @extends PersistentObjectFactory<Order>
  */
@@ -77,7 +78,7 @@ final class OrderFactory extends PersistentObjectFactory
                 OrderItem::snapshot($order, $produit, $quantite);
             }
             foreach ($a['transitions'] as $transition) {
-                $this->orderWorkflow->apply($order, $transition, ['source' => 'fixtures']);
+                $this->orderWorkflow->apply($order, $transition, [OrderTransitionContext::SOURCE => OrderTransitionContext::SOURCE_FIXTURES]);
             }
 
             return $order;
