@@ -58,4 +58,27 @@ final class AppStoryTest extends KernelTestCase
             self::assertSame($somme, $order->getTotalInCents(), 'Le total doit être la somme exacte des lignes en centimes.');
         }
     }
+
+    public function testLAdminDesFixturesALeRoleAdmin(): void
+    {
+        AppStory::load();
+
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $em->clear();
+        $admin = $em->getRepository(User::class)->findOneBy(['email' => AppStory::ADMIN_EMAIL]);
+
+        self::assertNotNull($admin, 'L\'administrateur de démo doit exister.');
+        self::assertContains('ROLE_ADMIN', $admin->getRoles());
+    }
+
+    public function testLesProduitsDeDemoOntLaVersionUnApresLeChargement(): void
+    {
+        AppStory::load();
+
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $produits = $em->getConnection()->fetchFirstColumn('SELECT DISTINCT version FROM product');
+
+        self::assertCount(1, $produits);
+        self::assertSame(1, (int) $produits[0], 'Aucun ajustement de stock ne doit avoir touché la version pendant le chargement.');
+    }
 }

@@ -21,6 +21,18 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
         parent::__construct($registry, User::class);
     }
 
+    /** Nombre d'administrateurs en base, hors l'utilisateur indiqué (état persisté, pas l'état en mémoire). */
+    public function countAdminsExcept(User $excluded): int
+    {
+        $table = $this->getClassMetadata()->getTableName();
+        $count = $this->getEntityManager()->getConnection()->fetchOne(
+            \sprintf('SELECT COUNT(*) FROM %s WHERE roles LIKE :role AND id <> :id', $this->getEntityManager()->getConnection()->quoteSingleIdentifier($table)),
+            ['role' => '%"ROLE_ADMIN"%', 'id' => $excluded->getId()->toBinary()],
+        );
+
+        return (int) $count;
+    }
+
     /** Remplace le hash par un hash plus récent (appelé automatiquement par Symfony). */
     public function upgradePassword(PasswordAuthenticatedUserInterface $user, string $newHashedPassword): void
     {

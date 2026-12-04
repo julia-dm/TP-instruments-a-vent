@@ -9,6 +9,7 @@ use App\Entity\Order;
 use App\Entity\User;
 use App\Enum\OrderStatus;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Bridge\Doctrine\Types\UuidType;
 use Symfony\Component\Uid\Uuid;
@@ -69,5 +70,36 @@ class OrderRepository extends ServiceEntityRepository
             ->getOneOrNullResult();
 
         return $order?->getShippingAddress();
+    }
+
+    public function countByStatus(OrderStatus $status): int
+    {
+        return (int) $this->createQueryBuilder('o')
+            ->select('COUNT(o.id)')
+            ->where('o.status = :status')
+            ->setParameter('status', $status)
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+
+    /**
+     * Identifiants des commandes en attente de paiement passées avant le seuil.
+     *
+     * @return list<Uuid>
+     */
+    public function findExpiredPendingPaymentIds(\DateTimeImmutable $placedBefore): array
+    {
+        /** @var list<array{id: Uuid}> $rows */
+        $rows = $this->createQueryBuilder('o')
+            ->select('o.id')
+            ->where('o.status = :status')
+            ->andWhere('o.placedAt < :before')
+            ->setParameter('status', OrderStatus::PendingPayment)
+            ->setParameter('before', $placedBefore, Types::DATETIME_IMMUTABLE)
+            ->orderBy('o.placedAt', 'ASC')
+            ->getQuery()
+            ->getResult();
+
+        return array_map(static fn (array $row): Uuid => $row['id'], $rows);
     }
 }

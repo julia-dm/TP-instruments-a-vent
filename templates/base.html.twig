@@ -22,6 +22,9 @@
                 </nav>
                 <nav class="main-nav account-nav" aria-label="Compte">
                     <twig:CartCounter />
+                    {% if is_granted('ROLE_ADMIN') %}
+                        <a href="{{ path('admin') }}">Administration</a>
+                    {% endif %}
                     {% if is_granted('IS_AUTHENTICATED_FULLY') or is_granted('ROLE_USER') %}
                         <a href="{{ path('app_account') }}">Mon compte ({{ app.user.userIdentifier }})</a>
                         <form method="post" action="{{ path('app_logout') }}" class="logout-form">

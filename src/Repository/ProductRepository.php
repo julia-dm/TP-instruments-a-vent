@@ -86,12 +86,38 @@ class ProductRepository extends ServiceEntityRepository
     public function decrementStock(Uuid $id, int $quantity): bool
     {
         $affected = $this->getEntityManager()->getConnection()->executeStatement(
-            'UPDATE product SET stock = stock - :q WHERE id = :id AND stock >= :q',
+            'UPDATE product SET stock = stock - :q, version = version + 1 WHERE id = :id AND stock >= :q',
             ['q' => $quantity, 'id' => $id],
             ['q' => ParameterType::INTEGER, 'id' => UuidType::NAME],
         );
 
         return 1 === $affected;
+    }
+
+    /**
+     * Remet du stock de façon atomique (remboursement). À appeler dans une transaction.
+     * Renvoie false si le produit n'existe plus.
+     */
+    public function incrementStock(Uuid $id, int $quantity): bool
+    {
+        $affected = $this->getEntityManager()->getConnection()->executeStatement(
+            'UPDATE product SET stock = stock + :q, version = version + 1 WHERE id = :id',
+            ['q' => $quantity, 'id' => $id],
+            ['q' => ParameterType::INTEGER, 'id' => UuidType::NAME],
+        );
+
+        return 1 === $affected;
+    }
+
+    /** Nombre de produits actifs dont le stock est épuisé. */
+    public function countOutOfStock(): int
+    {
+        return (int) $this->createQueryBuilder('p')
+            ->select('COUNT(p.id)')
+            ->where('p.isActive = true')
+            ->andWhere('p.stock = 0')
+            ->getQuery()
+            ->getSingleScalarResult();
     }
 
     /**

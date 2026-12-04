@@ -132,7 +132,8 @@ final class OrderWorkflowTest extends KernelTestCase
         self::assertSame(OrderStatus::Paid, $order->getStatus());
         $workflow->apply($order, 'ship');
         self::assertSame(OrderStatus::Shipped, $order->getStatus());
-        $workflow->apply($order, 'refund');
+        // `refund` remet le stock en place dans une transaction (StockRestorer) : même déclaration d'origine.
+        $workflow->apply($order, 'refund', [OrderTransitionContext::SOURCE => OrderTransitionContext::SOURCE_FIXTURES]);
         self::assertSame(OrderStatus::Refunded, $order->getStatus());
     }
 
