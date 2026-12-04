@@ -39,21 +39,40 @@ class Product
 
     #[ORM\Column(options: ['unsigned' => true])]
     #[Assert\Positive]
+    #[Assert\LessThanOrEqual(value: 100_000_000, message: 'Le prix ne peut pas dépasser 1 000 000 € (100 000 000 centimes).')]
     private int $priceInCents = 0;
 
     #[ORM\Column(options: ['unsigned' => true, 'default' => 0])]
     #[Assert\PositiveOrZero]
+    #[Assert\LessThanOrEqual(value: 100_000, message: 'Le stock ne peut pas dépasser 100 000 unités.')]
     private int $stock = 0;
 
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $imageFilename = null;
 
     #[Vich\UploadableField(mapping: 'products', fileNameProperty: 'imageFilename')]
-    #[Assert\Image(maxSize: '5M', mimeTypes: ['image/jpeg', 'image/png', 'image/webp'])]
+    #[Assert\Image(
+        maxSize: '5M',
+        mimeTypes: ['image/jpeg', 'image/png', 'image/webp'],
+        maxWidth: 6000,
+        maxHeight: 6000,
+        maxPixels: 25_000_000,
+        maxWidthMessage: 'L\'image est trop large ({{ width }} px) : {{ max_width }} px au maximum.',
+        maxHeightMessage: 'L\'image est trop haute ({{ height }} px) : {{ max_height }} px au maximum.',
+        maxPixelsMessage: 'L\'image est trop grande ({{ pixels }} pixels) : {{ max_pixels }} pixels au maximum.',
+    )]
     private ?File $imageFile = null;
 
     #[ORM\Column(options: ['default' => true])]
     private bool $isActive = true;
+
+    /** Verrou optimiste : incrémenté par Doctrine à chaque UPDATE et par les ajustements atomiques de stock. */
+    #[ORM\Version]
+    #[ORM\Column(type: Types::INTEGER, options: ['unsigned' => true, 'default' => 1])]
+    private int $version = 1;
+
+    /** Version affichée dans le formulaire d'administration (non mappée) ; null = pas de contrôle. */
+    private ?int $expectedVersion = null;
 
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     private \DateTimeImmutable $createdAt;
@@ -173,6 +192,29 @@ class Product
     public function setIsActive(bool $isActive): static
     {
         $this->isActive = $isActive;
+
+        return $this;
+    }
+
+    public function getVersion(): int
+    {
+        return $this->version;
+    }
+
+    public function getExpectedVersion(): int
+    {
+        return $this->expectedVersion ?? $this->version;
+    }
+
+    /** Vrai si une version attendue a été explicitement fournie (et non déduite de la version courante). */
+    public function hasExpectedVersion(): bool
+    {
+        return null !== $this->expectedVersion;
+    }
+
+    public function setExpectedVersion(?int $expectedVersion): static
+    {
+        $this->expectedVersion = $expectedVersion;
 
         return $this;
     }

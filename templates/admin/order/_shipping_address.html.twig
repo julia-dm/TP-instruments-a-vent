@@ -1,0 +1,13 @@
+{# Adresse de livraison copiée dans la commande (valeurs échappées automatiquement). #}
+{% set address = field.value %}
+{% if address is null or address.fullName is null %}
+    <span class="text-muted">Aucune adresse enregistrée.</span>
+{% else %}
+    <address class="mb-0">
+        {{ address.fullName }}<br>
+        {{ address.line1 }}<br>
+        {% if address.line2 %}{{ address.line2 }}<br>{% endif %}
+        {{ address.postalCode }} {{ address.city }}<br>
+        {{ address.country ? address.country.label : '' }}
+    </address>
+{% endif %}

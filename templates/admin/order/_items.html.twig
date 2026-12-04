@@ -1,0 +1,35 @@
+{# Lignes de commande lues uniquement dans le snapshot (nom, image et prix au moment de l'achat). #}
+<table class="table table-sm mb-0">
+    <thead>
+        <tr>
+            <th scope="col">Produit</th>
+            <th scope="col">Prix unitaire</th>
+            <th scope="col">Quantité</th>
+            <th scope="col">Total de la ligne</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for item in field.value %}
+            <tr>
+                <td>
+                    {% if item.productImage %}
+                        <img src="{{ item.productImage|imagine_filter('product_thumb') }}" alt="" width="48" height="48" class="me-2">
+                    {% endif %}
+                    {{ item.productName }}
+                    {% if item.product is null %}
+                        <span class="badge badge-secondary">produit supprimé</span>
+                    {% endif %}
+                </td>
+                <td>{{ item.unitPriceInCents|price }}</td>
+                <td>{{ item.quantity }}</td>
+                <td>{{ item.lineTotalInCents|price }}</td>
+            </tr>
+        {% endfor %}
+    </tbody>
+    <tfoot>
+        <tr>
+            <th scope="row" colspan="3">Total de la commande</th>
+            <td><strong>{{ entity.instance.totalInCents|price }}</strong></td>
+        </tr>
+    </tfoot>
+</table>
