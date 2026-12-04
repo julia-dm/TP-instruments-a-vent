@@ -1,0 +1,13 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Mon compte{% endblock %}
+
+{% block body %}
+    <h1>Mon compte</h1>
+    <dl>
+        <dt>Adresse e-mail</dt>
+        <dd>{{ app.user.email }}</dd>
+        <dt>Inscrit le</dt>
+        <dd>{{ app.user.createdAt|date('d/m/Y') }}</dd>
+    </dl>
+{% endblock %}

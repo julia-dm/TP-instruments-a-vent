@@ -19,6 +19,12 @@ final class ProductFactory extends PersistentObjectFactory
         return Product::class;
     }
 
+    /** Produit retiré du catalogue. */
+    public function inactive(): static
+    {
+        return $this->with(['isActive' => false]);
+    }
+
     protected function defaults(): array|callable
     {
         return [
