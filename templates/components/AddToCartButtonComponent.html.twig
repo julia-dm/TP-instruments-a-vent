@@ -1,0 +1,23 @@
+<div {{ attributes }} class="add-to-cart">
+    {% if this.purchasable %}
+        <div class="add-to-cart-form">
+            <label for="qty-{{ product.id }}">Quantité</label>
+            <input id="qty-{{ product.id }}" type="number" min="1" max="{{ this.maxQuantity }}"
+                   data-model="on(change)|quantity" value="{{ quantity }}">
+            <button type="button" class="btn"
+                    data-action="live#action" data-live-action-param="add"
+                    data-loading="addAttribute(disabled)">Ajouter au panier</button>
+        </div>
+        {% if this.getError('quantity') %}
+            <p class="form-error" role="alert">{{ this.getError('quantity') }}</p>
+        {% endif %}
+        {% if message %}
+            <p class="{{ messageIsError ? 'form-error' : 'cart-message' }}" role="status">
+                {{ message }}
+                {% if not messageIsError %}<a href="{{ path('app_cart') }}">Voir le panier</a>{% endif %}
+            </p>
+        {% endif %}
+    {% else %}
+        <p class="stock out-of-stock">Rupture de stock</p>
+    {% endif %}
+</div>
