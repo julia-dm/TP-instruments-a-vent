@@ -4,7 +4,7 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 
 ## Point de reprise
 
-- **2026-12-02** — Branche `feature/06-catalogue` (non commité). Étape 6 de `PLAN.md` terminée, `verificateur` OK : `CatalogueController` (`/` → `/catalogue`, `/catalogue/{slug}`, `/produit/{uuid}`), pagination à 12 dans `ProductRepository::findActivePaginated`, filtre Twig `price`, layout « Souffle & Anche » (nom de démo modifiable), miniatures Liip OK. Toujours aucun test PHPUnit : tests des entités et du catalogue (`price`, pagination, 404 produit inactif) à confier à `testeur`. Prochaine étape : étape 7 (authentification).
+- **2026-12-04** — Branche `feature/07-authentication` (non commité). Étape 7 de `PLAN.md` terminée : `dev-symfony` → `auditeur-securite` (0 critique, 0 haute) → corrections → `verificateur` OK. Routes `/connexion`, `/deconnexion` (POST + CSRF), `/inscription` (limitée à 5 POST/h/IP), `/compte` (ROLE_USER) ; `access_control` `^/admin` ROLE_ADMIN. Base de test `app_test` en place (`docker/database/init/01-grant-test.sh`) et premiers tests : 46 tests PHPUnit OK (authentification, inscription, catalogue, repository, filtre `price`, entités). Prochaine étape : étape 8 (panier).
 
 ## À faire
 
@@ -31,6 +31,8 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 - Modèle de données (ADR 0002, 2026-12-02) : UUIDv7 affecté dans le constructeur (`BINARY(16)` sur MariaDB, paramètres typés `UuidType::NAME`). Clés `int` pour `Category` et `OrderItem`. Montants `INT UNSIGNED` en centimes, prix TTC. `OrderItem` en lecture seule, créé par `OrderItem::snapshot()`, avec `product_id` nullable `ON DELETE SET NULL`. Suppression des images Vich désactivée pour préserver l'historique. `Order` sans `setStatus()` public (marking store dédié à l'étape 9). Schéma : `docs/architecture/database-schema.md`.
 
 - Faker en locale `fr_FR` pour les données de démo (`config/packages/zenstruck_foundry.yaml`) (2026-12-02).
+- Authentification (2026-12-04) : CSRF stateless du squelette (les `<input name="_csrf_token">` écrits à la main portent `data-controller="csrf-protection"` ; un test fonctionnel doit simuler le cookie `csrf-token_<jeton>` ou passer l'en-tête `Origin`). `default_locale: fr`. `NotCompromisedPassword` omis (appel réseau). Nouvel inscrit sans rôle stocké (`ROLE_USER` via `getRoles()`). DTO `RegistrationData` mutable (requis par le composant Form).
+- Tests (2026-12-04) : traits Foundry `ResetDatabase` + `Factories` (pas de dama). Helper `tests/Support/ConnexionTrait.php` : POST avec `Sec-Fetch-Site: same-origin` (CSRF stateless), purge du pool `cache.rate_limiter` à la création du client. Créer le client avant les factories. Base `app_test` : droits sur `app\_test%` par script d'init (volume neuf) ou à relancer à la main sur un volume existant (voir README).
 
 ## Points ouverts
 
@@ -40,4 +42,6 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 - Achat sans compte (invité) : non retenu par défaut (`Order.customer` obligatoire). Si l'utilisateur le veut, il faudra rendre `customer` nullable et copier l'email dans la commande : choix produit à confirmer avant l'étape 9.
 - Frais de port, TVA détaillée, adresse de livraison : non modélisés (prix TTC, `Order.totalInCents` seul). Choix produit à faire avant l'étape 9.
 - Commandes de démo toutes à l'état `cart` et datées du jour (pas de setter de statut ni de date) : ajouter des commandes `paid`/`shipped`/`cancelled` via le workflow à l'étape 9.
-- Base de test `app_test` : l'utilisateur MariaDB `app` n'a des droits que sur `app`. Il faut un `GRANT` (script d'init dans `docker/`, agent `devops`) avant les tests d'intégration Doctrine.
+- Audit étape 7, choix produit à trancher : (1) message « Un compte existe déjà… » à l'inscription (énumération des comptes : accepter, ou passer à une vérification par e-mail via Mailpit) ; (2) politique de mot de passe (8 caractères seulement : ajouter `Assert\PasswordStrength` local ?). L'énumération par temps de réponse à la connexion est acceptée tant que le throttling est actif.
+- Audit étape 7, à traiter à l'étape 13 (préprod, agent `devops`) : `SYMFONY_TRUSTED_PROXIES` + `trusted_headers` derrière le reverse proxy (sinon cookie sans `Secure`, CSRF cassé, throttling par IP global), `cookie_secure: true` en `when@prod`, en-têtes HTTP de sécurité dans Nginx (`X-Frame-Options`, `nosniff`, `Referrer-Policy` sauf `no-referrer`, HSTS), `APP_SECRET` hors `.env`, `APP_ENV=prod`, pool `cache.rate_limiter` partagé si plusieurs instances. À l'étape 11 : `#[IsGranted('ROLE_ADMIN')]` sur le `DashboardController` et hachage du mot de passe dans le CRUD `User`.
+- ~~Base de test `app_test`~~ : droits accordés le 2026-12-04 (script `docker/database/init/01-grant-test.sh`). Sur le PC WSL2, relancer le script une fois (volume déjà initialisé).

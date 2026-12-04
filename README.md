@@ -38,6 +38,26 @@ alias ddo='docker compose down'
 
 Création d'un site d'e-commerce factice sur les instruments de musique pour les 2 classes de Webdev 2026.
 
+## Base de test (PHPUnit)
+
+La base `app_test` est créée et accordée à l'utilisateur applicatif par `docker/database/init/01-grant-test.sh`
+(montée dans `/docker-entrypoint-initdb.d/`, exécutée automatiquement à la **première** initialisation du volume).
+
+Sur un poste dont le volume `database_data` existe déjà (ex. le PC WSL2), le script ne se relance pas :
+l'exécuter une fois à la main, **sans supprimer le volume** :
+
+```bash
+docker compose exec -T database bash -s < docker/database/init/01-grant-test.sh
+```
+
+Puis préparer le schéma de test (base migrée, sans fixtures) :
+
+```bash
+docker compose exec php php bin/console doctrine:database:create --env=test --if-not-exists
+docker compose exec php php bin/console doctrine:migrations:migrate -n --env=test
+docker compose exec php php bin/console doctrine:schema:validate --env=test
+```
+
 ## Projet instruments de musique
 
 Choix de la famille ou des sortes d'instruments :

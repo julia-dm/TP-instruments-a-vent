@@ -53,6 +53,7 @@ services:
       MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root}
     volumes:
       - database_data:/var/lib/mysql
+      - ./docker/database/init:/docker-entrypoint-initdb.d:ro
     ports:
       # Exposé en local uniquement (client SQL de l'hôte)
       # (port hôte surchargeable via DB_HOST_PORT si 3306 est déjà pris, ex. MySQL local sous Windows)

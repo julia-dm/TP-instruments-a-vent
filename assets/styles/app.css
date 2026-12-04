@@ -61,3 +61,12 @@ img { max-width: 100%; height: auto; display: block; }
 @media (min-width: 768px) {
     .detail { grid-template-columns: 1fr 1fr; }
 }
+
+/* Authentification */
+.account-nav { display: flex; align-items: center; gap: 1rem; margin-left: auto; }
+.logout-form { display: inline; margin: 0; }
+.link-button { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; text-decoration: underline; }
+.auth-form { display: grid; gap: 1rem; max-width: 24rem; margin-bottom: 1.5rem; }
+.auth-form label { display: block; margin-bottom: .25rem; font-weight: 600; }
+.auth-form input { width: 100%; padding: .5rem; box-sizing: border-box; }
+.auth-form ul { color: #a12b1f; margin: .25rem 0 0; padding-left: 1.2rem; }
