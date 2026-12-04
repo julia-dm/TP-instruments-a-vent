@@ -19,6 +19,7 @@ final class OrderVoter extends Voter
 {
     public const VIEW = 'ORDER_VIEW';
     public const CANCEL = 'ORDER_CANCEL';
+    public const PAY = 'ORDER_PAY';
 
     public function __construct(
         #[Target('order_process')]
@@ -28,7 +29,7 @@ final class OrderVoter extends Voter
 
     protected function supports(string $attribute, mixed $subject): bool
     {
-        return \in_array($attribute, [self::VIEW, self::CANCEL], true) && $subject instanceof Order;
+        return \in_array($attribute, [self::VIEW, self::CANCEL, self::PAY], true) && $subject instanceof Order;
     }
 
     protected function voteOnAttribute(string $attribute, mixed $subject, TokenInterface $token): bool
@@ -41,6 +42,7 @@ final class OrderVoter extends Voter
         return match ($attribute) {
             self::VIEW => true,
             self::CANCEL => OrderStatus::PendingPayment === $subject->getStatus() && $this->orderWorkflow->can($subject, 'cancel'),
+            self::PAY => OrderStatus::PendingPayment === $subject->getStatus() && $this->orderWorkflow->can($subject, 'pay'),
             default => false,
         };
     }

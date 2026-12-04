@@ -63,10 +63,12 @@
         </address>
     {% endif %}
 
-    {% if order.status.value == 'pending_payment' %}
+    {% if is_granted('ORDER_PAY', order) %}
         <h2>Paiement</h2>
-        <p><button type="button" disabled>Payer</button></p>
-        <p class="muted">Paiement disponible prochainement.</p>
+        <form method="post" action="{{ path('app_account_order_pay', {id: order.id.toRfc4122}) }}">
+            <input type="hidden" name="_token" data-controller="csrf-protection" value="{{ csrf_token('order-pay') }}">
+            <button type="submit">Payer {{ order.totalInCents|price }}</button>
+        </form>
     {% endif %}
 
     {% if is_granted('ORDER_CANCEL', order) %}

@@ -1,0 +1,39 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Passerelle de paiement simulée{% endblock %}
+
+{% block body %}
+    <div class="fake-gateway">
+        <p class="fake-gateway-banner" role="note">
+            Passerelle de paiement simulée<br>
+            Environnement de démonstration — aucun paiement réel, aucune donnée bancaire n'est demandée.
+        </p>
+
+        <dl>
+            <dt>Marchand</dt><dd>Souffle &amp; Anche</dd>
+            <dt>Commande</dt><dd>{{ order.reference }}</dd>
+            <dt>Montant à régler</dt><dd><strong>{{ order.totalInCents|price }}</strong></dd>
+        </dl>
+
+        {% if unavailable %}
+            <p class="flash flash-warning" role="alert">
+                Attention : stock insuffisant pour {{ unavailable|join(', ') }}. Le paiement sera refusé tant que le stock manque.
+            </p>
+        {% endif %}
+
+        <div class="fake-gateway-actions">
+            <form method="post" action="{{ path('app_fake_payment_success', {id: order.id.toRfc4122}) }}">
+                <input type="hidden" name="_token" data-controller="csrf-protection" value="{{ csrf_token('fake-payment') }}">
+                <button type="submit">Simuler un succès</button>
+            </form>
+            <form method="post" action="{{ path('app_fake_payment_failure', {id: order.id.toRfc4122}) }}">
+                <input type="hidden" name="_token" data-controller="csrf-protection" value="{{ csrf_token('fake-payment') }}">
+                <button type="submit">Simuler un échec (fonds insuffisants)</button>
+            </form>
+            <form method="post" action="{{ path('app_fake_payment_abandon', {id: order.id.toRfc4122}) }}">
+                <input type="hidden" name="_token" data-controller="csrf-protection" value="{{ csrf_token('fake-payment') }}">
+                <button type="submit" class="link-button">Simuler un abandon</button>
+            </form>
+        </div>
+    </div>
+{% endblock %}
