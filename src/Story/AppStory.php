@@ -10,6 +10,8 @@ use App\Factory\CategoryFactory;
 use App\Factory\OrderFactory;
 use App\Factory\ProductFactory;
 use App\Factory\UserFactory;
+use Symfony\Component\Clock\Clock;
+use Symfony\Component\Clock\MockClock;
 use Zenstruck\Foundry\Attribute\AsFixture;
 use Zenstruck\Foundry\Story;
 
@@ -17,8 +19,10 @@ use Zenstruck\Foundry\Story;
  * Données de démo : instruments à vent, sous-famille des bois (ADR 0001).
  * Montants en centimes (int). Comptes : admin@instruments.test (admin1234) et client@instruments.test (motdepasse).
  *
- * Les commandes de démo restent à l'état initial `cart` : sans setStatus() public, seul le workflow
- * `order_process` (étape 9) pourra les faire avancer.
+ * Commandes de démo : aucune en `cart`. Chaque état du workflow `order_process` est couvert, notamment
+ * pour le client de démo (pending_payment, paid, shipped, cancelled, refunded). Les statuts sont obtenus
+ * uniquement par les transitions du workflow (jamais de setStatus()) ; les commandes sont datées dans le
+ * passé grâce à un MockClock temporaire, restauré à la fin.
  */
 #[AsFixture(name: 'main')]
 final class AppStory extends Story
@@ -156,14 +160,45 @@ final class AppStory extends Story
         $clients = UserFactory::createMany(5);
         $clients[] = $client;
 
-        // Commandes de démo (état initial `cart`), lignes snapshot, total recalculé en centimes.
+        // Commandes de démo : lignes snapshot, total recalculé en centimes, statut par le workflow.
         $actifs = array_values(array_filter($produits, static fn (Product $p): bool => $p->isActive()));
-        foreach ($clients as $i => $acheteur) {
-            $lignes = [];
-            foreach (array_rand($actifs, 2 + $i % 2) as $cle) {
-                $lignes[] = [$actifs[$cle], 1 + ($cle % 2)];
+        $parcours = [
+            ['checkout'],
+            ['checkout', 'pay'],
+            ['checkout', 'pay', 'ship'],
+            ['checkout', 'cancel'],
+            ['checkout', 'pay', 'refund'],
+        ];
+
+        // Le client de démo a une commande dans chaque état ; les autres clients, des états variés.
+        $plan = [];
+        foreach ($parcours as $transitions) {
+            $plan[] = [$client, $transitions];
+        }
+        foreach (array_slice($clients, 0, 5) as $i => $acheteur) {
+            $plan[] = [$acheteur, $parcours[$i % \count($parcours)]];
+            $plan[] = [$acheteur, $parcours[($i + 2) % \count($parcours)]];
+        }
+
+        $horlogeInitiale = Clock::get();
+        try {
+            foreach ($plan as $n => [$acheteur, $transitions]) {
+                // Date passée entre 2 et 60 jours, plus ancienne pour les premières commandes.
+                $jours = 2 + (($n * 7) % 59);
+                Clock::set(new MockClock(new \DateTimeImmutable(\sprintf('-%d days 10:30', $jours))));
+
+                $lignes = [];
+                foreach (array_rand($actifs, 2 + $n % 2) as $cle) {
+                    $lignes[] = [$actifs[$cle], 1 + ($cle % 2)];
+                }
+                OrderFactory::new()
+                    ->withLines($lignes)
+                    ->withShippingAddress()
+                    ->withTransitions($transitions)
+                    ->create(['customer' => $acheteur]);
             }
-            OrderFactory::new()->withLines($lignes)->create(['customer' => $acheteur]);
+        } finally {
+            Clock::set($horlogeInitiale);
         }
     }
 }

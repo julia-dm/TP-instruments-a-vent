@@ -61,6 +61,11 @@
         <p>
             <button type="button" class="link-button" data-action="live#action" data-live-action-param="clear">Vider le panier</button>
         </p>
-        <p class="muted">La commande sera disponible prochainement.</p>
+        <p>
+            <a class="btn" href="{{ path('app_checkout') }}">Commander</a>
+            {% if not is_granted('ROLE_USER') %}
+                <span class="muted">Une connexion (ou un compte) vous sera demandée pour finaliser la commande.</span>
+            {% endif %}
+        </p>
     {% endif %}
 </div>
