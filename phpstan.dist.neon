@@ -1,0 +1,25 @@
+parameters:
+    level: 8
+    phpVersion: 80500
+    paths:
+        - src
+        - tests
+    excludePaths:
+        - tests/bootstrap.php
+    symfony:
+        containerXmlPath: var/cache/dev/App_KernelDevDebugContainer.xml
+    doctrine:
+        objectManagerLoader: tests/object-manager.php
+    ignoreErrors:
+        # Gardes défensives d'EasyAdmin : les hooks reçoivent `object`, le contrôle d'exécution est conservé.
+        -
+            identifier: instanceof.alwaysTrue
+            path: src/Controller/Admin/*
+        # Association obligatoire en base, mais propriété nullable le temps du formulaire de création EasyAdmin.
+        -
+            identifier: doctrine.associationType
+            path: src/Entity/Product.php
+        # Faux positif : PHPDoc @readonly hérité de Foundry, alors que la propriété statique est légitime.
+        -
+            identifier: property.readOnlyByPhpDocDefaultValue
+            path: src/Factory/UserFactory.php

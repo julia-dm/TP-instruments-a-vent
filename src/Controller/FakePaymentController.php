@@ -16,6 +16,7 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\AutowireServiceClosure;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Attribute\Cache;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Requirement\Requirement;
@@ -27,6 +28,7 @@ use Symfony\Component\Uid\Uuid;
 /** Fausse passerelle bancaire : trois boutons (succès, échec, abandon). 404 si une autre passerelle est active. */
 #[IsGranted('ROLE_USER')]
 #[Route('/paiement-factice/{id}', requirements: ['id' => Requirement::UUID_V7])]
+#[Cache(noStore: true)]
 final class FakePaymentController extends AbstractController
 {
     public function __construct(

@@ -23,6 +23,9 @@ use EasyCorp\Bundle\EasyAdminBundle\Field\TextareaField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
+/**
+ * @extends AbstractCrudController<Category>
+ */
 #[IsGranted('ROLE_ADMIN')]
 class CategoryCrudController extends AbstractCrudController
 {

@@ -271,7 +271,7 @@ final class CartServiceTest extends TestCase
         self::assertFalse($this->cart->isEmpty());
     }
 
-    public function testCountNeDemarrePasLaSessionSiAucuneN_Existe(): void
+    public function testCountNeDemarrePasLaSessionSiAucuneNExiste(): void
     {
         $session = new Session(new MockArraySessionStorage());
         $request = new Request(); // pas de cookie de session : hasPreviousSession() est faux
@@ -295,7 +295,6 @@ final class CartServiceTest extends TestCase
         $resume = $this->cart->getCart();
 
         self::assertSame(3 * 1999 + 2 * 33333, $resume->totalInCents);
-        self::assertIsInt($resume->totalInCents);
         self::assertSame(5, $resume->itemCount);
         self::assertSame(5997, $resume->lines[0]->subtotalInCents);
         self::assertSame(1, $this->appelsFindByIds, 'Un seul appel à findByIds attendu.');

@@ -76,7 +76,7 @@ final class ShippingAddressDataTest extends TestCase
         $violations = $this->validateur->validate($this->adresseValide(ShippingCountry::Belgique, '75001'));
 
         self::assertCount(1, $violations);
-        self::assertSame('Le code postal doit comporter 4 chiffres pour ce pays.', $violations[0]->getMessage());
+        self::assertSame('Le code postal doit comporter 4 chiffres pour ce pays.', $violations->get(0)->getMessage());
     }
 
     public function testEspacesAutourDesChampsSontSupprimes(): void

@@ -17,14 +17,17 @@ final class OrderStatusMarkingStore implements MarkingStoreInterface
 {
     public function getMarking(object $subject): Marking
     {
-        $this->assertOrder($subject);
+        $order = $this->toOrder($subject);
 
-        return new Marking([$subject->getStatus()->value => 1]);
+        return new Marking([$order->getStatus()->value => 1]);
     }
 
+    /**
+     * @param array<string, mixed> $context
+     */
     public function setMarking(object $subject, Marking $marking, array $context = []): void
     {
-        $this->assertOrder($subject);
+        $order = $this->toOrder($subject);
 
         $places = array_keys($marking->getPlaces());
         if (1 !== \count($places)) {
@@ -32,13 +35,15 @@ final class OrderStatusMarkingStore implements MarkingStoreInterface
         }
 
         $status = OrderStatus::from((string) $places[0]);
-        (fn (OrderStatus $s) => $this->changeStatus($s))->call($subject, $status);
+        (fn (OrderStatus $s) => $this->changeStatus($s))->call($order, $status);
     }
 
-    private function assertOrder(object $subject): void
+    private function toOrder(object $subject): Order
     {
         if (!$subject instanceof Order) {
             throw new \InvalidArgumentException(\sprintf('Le sujet doit être une %s, %s reçu.', Order::class, $subject::class));
         }
+
+        return $subject;
     }
 }

@@ -33,7 +33,7 @@ final class OrderAdminTransitions
     }
 
     /**
-     * @throws \InvalidArgumentException transition hors liste
+     * @throws \InvalidArgumentException               transition hors liste
      * @throws \App\Exception\OrderTransitionException transition impossible
      */
     public function apply(Order $order, string $transition, User $admin): void

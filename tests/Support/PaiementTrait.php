@@ -13,6 +13,7 @@ use App\Factory\ProductFactory;
 use Doctrine\DBAL\Connection;
 use Symfony\Component\Mailer\Event\MessageEvent;
 use Symfony\Component\Mailer\EventListener\MessageLoggerListener;
+use Symfony\Component\Mime\RawMessage;
 
 /**
  * Aides pour les tests de paiement : lectures directes en base (SQL), indépendantes de l'identity map
@@ -28,7 +29,10 @@ trait PaiementTrait
 {
     private function connexion(): Connection
     {
-        return static::getContainer()->get('doctrine')->getConnection();
+        $connexion = static::getContainer()->get('doctrine')->getConnection();
+        \assert($connexion instanceof Connection);
+
+        return $connexion;
     }
 
     private function statutEnBase(Order $order): string
@@ -72,13 +76,17 @@ trait PaiementTrait
         return null === $client ? $factory->create() : $factory->create(['customer' => $client]);
     }
 
-    /** Messages (e-mails) capturés par le journal du mailer depuis le démarrage du noyau. */
+    /**
+     * Messages (e-mails) capturés par le journal du mailer depuis le démarrage du noyau.
+     *
+     * @return list<RawMessage>
+     */
     private function courrielsCaptures(): array
     {
+        /** @var MessageLoggerListener $listener */
         $listener = static::getContainer()->get('mailer.message_logger_listener');
-        \assert($listener instanceof MessageLoggerListener);
 
-        return array_map(static fn (MessageEvent $e) => $e->getMessage(), $listener->getEvents()->getEvents());
+        return array_values(array_map(static fn (MessageEvent $e) => $e->getMessage(), $listener->getEvents()->getEvents()));
     }
 
     /** Remplace les espaces insécables (dont fines) par une espace simple pour comparer des prix formatés. */

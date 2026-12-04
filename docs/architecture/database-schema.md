@@ -2,13 +2,25 @@
 
 [Retour au README](../../README.md)
 
-Modèle conçu à l'étape 4 (branche `feature/04-datas-model`) pour MariaDB 11.4, Doctrine ORM 3 et DBAL 4.6.
+Modèle conçu à l'étape 4 (branche `feature/04-datas-model`) pour MariaDB 11.4, Doctrine ORM 3 et DBAL 4.6, puis complété aux étapes 9 à 11 (adresse de livraison, `placedAt`, verrou optimiste `product.version`). Vue d'ensemble de l'application : [overview.md](overview.md).
 Décisions associées :
 
 - [ADR 0001 — Catégories (bois)](decisions/0001-categorie-instruments-bois.md)
 - [ADR 0002 — Conventions du modèle](decisions/0002-conventions-modele-donnees.md)
 - [ADR 0003 — Panier en session](decisions/0003-panier-session.md)
 - [ADR 0004 — Commande, checkout et workflow `order_process`](decisions/0004-commande-workflow.md) (étape 9 : adresse de livraison, `placedAt`, marking store)
+- [ADR 0005 — Paiement factice](decisions/0005-paiement-factice.md) (étape 10 : stock décrémenté dans la transaction de `pay`)
+- [ADR 0006 — Back-office EasyAdmin](decisions/0006-back-office-easyadmin.md) (étape 11 : `product.version`, remise en stock au `refund`, expiration)
+
+## Migrations
+
+| Migration | Contenu |
+|---|---|
+| `Version20261202103639` | Schéma initial : `category`, `product`, `user`, `order`, `order_item`, `messenger_messages` et clés étrangères |
+| `Version20261204105052` | `order` : `placed_at`, colonnes `shipping_*` (embeddable `ShippingAddress`), index `idx_order_customer_created_at` |
+| `Version20261204123903` | `product` : colonne `version` (verrou optimiste) |
+
+Toute évolution passe par une migration (`make:migration` puis `doctrine:migrations:migrate -n`), jamais par `doctrine:schema:update`.
 
 ## Vue d'ensemble
 
@@ -64,17 +76,19 @@ Classe : `#[UniqueEntity('name')]`, `#[UniqueEntity('slug')]`. `__toString()` re
 | `isActive` | `is_active` | `TINYINT(1)` | non, défaut `1` | index `idx_product_active` |
 | `createdAt` | `created_at` | `DATETIME` | non | constructeur |
 | `updatedAt` | `updated_at` | `DATETIME` | non | constructeur + `PreUpdate` + `setImageFile()` |
+| `version` | `version` | `INT UNSIGNED` | non, défaut `1` | `#[ORM\Version]` : verrou optimiste (étape 11) |
 
 Autres points :
 
 - La classe porte `#[Vich\Uploadable]` (namespace `Vich\UploaderBundle\Mapping\Attribute`), indispensable avec Vich 3.0.
 - `setImageFile(?File $file)` met `updatedAt` à jour quand `$file !== null`. C'est ce qui permet à Doctrine de détecter le changement et à Vich d'enregistrer le fichier.
+- `version` : Doctrine l'incrémente à chaque `UPDATE` ORM. Les écritures SQL directes du stock (`ProductRepository`, `UPDATE product SET stock = ..., version = version + 1`) l'incrémentent aussi. Une édition admin envoie la version lue à l'ouverture du formulaire (propriété non mappée `expectedVersion`, `ProductAdminUpdater`) : si elle ne correspond plus, l'écriture est refusée. Cela évite qu'un formulaire admin écrase une décrémentation de stock faite à `pay` (ADR 0006).
 - Pas de slug produit : la page détail utilise l'UUID (étape 6).
 - Pas de setter d'identifiant. `setPriceInCents(int)` et `setStock(int)` sont typés `int`.
 
 ## `User`
 
-Minimum compatible avec `make:user` (l'authentification arrive à l'étape 7).
+Compte client ou administrateur. Authentification en place depuis l'étape 7 (`make:user` puis adaptations).
 
 | Propriété | Colonne | Type SQL | Null | Contraintes / validation |
 |---|---|---|---|---|
@@ -117,7 +131,7 @@ Comportement :
 - `shipTo(ShippingAddress $address): void` : permise seulement au statut `cart` (`LogicException` sinon). `getShippingAddress(): ?ShippingAddress` renvoie `null` si l'adresse n'est pas renseignée.
 - Les dates sont lues par `Symfony\Component\Clock\now()`, ce qui permet de les fixer avec `MockClock` dans les fixtures et les tests.
 - `addItem(OrderItem $item): void` : `LogicException` si le statut n'est pas `Cart`, ou si la ligne appartient à une autre commande. Ajoute la ligne puis appelle `recalculateTotal()` (privée).
-- `getItems()` renvoie une `Collection` en lecture. Pas de `removeItem()` à cette étape (inutile avant l'étape 9).
+- `getItems()` renvoie une `Collection` en lecture. Pas de `removeItem()` : les lignes ne sont ni retirées ni modifiées une fois ajoutées.
 - Le total n'a **pas** de setter public.
 
 ### Embeddable `ShippingAddress` (étape 9)
@@ -178,7 +192,7 @@ Les valeurs sont exactement les noms des places de la `state_machine` `order_pro
 | Suppression de… | Effet |
 |---|---|
 | `Category` avec produits | refusée (`RESTRICT`) |
-| `Product` | les `order_item.product_id` passent à `NULL`, le snapshot est conservé. Il vaut mieux désactiver (`isActive = false`) que supprimer. |
+| `Product` | refusée dans l'administration si le produit figure dans une commande `pending_payment` (ADR 0006) ; sinon autorisée, les `order_item.product_id` passent à `NULL` et le snapshot est conservé. Il vaut mieux désactiver (`isActive = false`) que supprimer. |
 | `User` avec commandes | refusée (`RESTRICT`). Une éventuelle anonymisation RGPD est à prévoir plus tard. |
 | `Order` | ses lignes sont supprimées (`CASCADE` en base, `orphanRemoval` côté ORM) |
 

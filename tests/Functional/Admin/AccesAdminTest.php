@@ -96,7 +96,7 @@ final class AccesAdminTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $cartes = $crawler->filter('a.card');
         self::assertCount(3, $cartes, 'Trois compteurs attendus.');
-        $textes = $cartes->each(static fn ($c): string => preg_replace('/\s+/', ' ', trim($c->text())));
+        $textes = $cartes->each(static fn ($c): string => (string) preg_replace('/\s+/', ' ', trim($c->text())));
         self::assertContains('1 Commandes à expédier', $textes, 'Une commande payée.');
         self::assertContains('2 Commandes en attente de paiement', $textes, 'Deux commandes en attente.');
         self::assertContains('2 Produits en rupture de stock', $textes, 'Deux produits actifs en rupture (l\'inactif est exclu).');

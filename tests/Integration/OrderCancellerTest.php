@@ -35,7 +35,10 @@ final class OrderCancellerTest extends KernelTestCase
         $id = $order->getId();
         $em->clear();
 
-        return $em->find(Order::class, $id);
+        $relue = $em->find(Order::class, $id);
+        \assert($relue instanceof Order);
+
+        return $relue;
     }
 
     public function testAnnulationDUneCommandeEnAttenteDePaiement(): void

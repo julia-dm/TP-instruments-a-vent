@@ -9,6 +9,7 @@ use App\Dto\Checkout\ShippingAddressData;
 use App\Entity\User;
 use App\Exception\CartChangedException;
 use App\Exception\EmptyCartException;
+use App\Exception\OrderTotalTooHighException;
 use App\Form\CheckoutType;
 use App\Repository\OrderRepository;
 use App\Service\CartService;
@@ -16,12 +17,14 @@ use App\Service\OrderPlacer;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Attribute\Cache;
 use Symfony\Component\RateLimiter\RateLimiterFactory;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 #[IsGranted('ROLE_USER')]
+#[Cache(noStore: true)]
 final class CheckoutController extends AbstractController
 {
     public function __construct(
@@ -71,6 +74,10 @@ final class CheckoutController extends AbstractController
             try {
                 $order = $this->orderPlacer->place($user, $data->address->toEmbeddable(), (string) $data->cartFingerprint);
             } catch (EmptyCartException $e) {
+                $this->addFlash('warning', $e->getMessage());
+
+                return $this->redirectToRoute('app_cart');
+            } catch (OrderTotalTooHighException $e) {
                 $this->addFlash('warning', $e->getMessage());
 
                 return $this->redirectToRoute('app_cart');

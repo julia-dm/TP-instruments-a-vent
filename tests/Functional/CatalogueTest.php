@@ -88,7 +88,7 @@ final class CatalogueTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('main', 'Saxophone test');
-        self::assertSelectorTextContains('main', '1' . "\u{202F}" . '190,00');
+        self::assertSelectorTextContains('main', '1'."\u{202F}".'190,00');
     }
 
     public function testFicheProduitInactifRenvoie404(): void
@@ -119,6 +119,6 @@ final class CatalogueTest extends WebTestCase
 
     private function compterProduits(\Symfony\Component\DomCrawler\Crawler $crawler): int
     {
-        return count(array_unique($crawler->filter('main a[href^="/produit/"]')->extract(['href'])));
+        return \count(array_unique($crawler->filter('main a[href^="/produit/"]')->extract(['href'])));
     }
 }

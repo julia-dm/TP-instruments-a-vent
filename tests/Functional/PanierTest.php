@@ -62,7 +62,7 @@ final class PanierTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertCount(2, $crawler->filter('.cart-table tbody tr'), 'Deux lignes attendues.');
-        $total = preg_replace('/\s+/u', ' ', $crawler->filter('.cart-table tfoot .price')->text());
+        $total = (string) preg_replace('/\s+/u', ' ', $crawler->filter('.cart-table tfoot .price')->text());
         self::assertStringContainsString('2 519,12', $total, 'Total attendu : 2 x 1 234,56 + 50,00.');
         self::assertSelectorTextContains('.cart-table tbody', $a->getName());
 

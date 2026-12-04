@@ -10,6 +10,7 @@ use App\Entity\OrderItem;
 use App\Entity\User;
 use App\Exception\CartChangedException;
 use App\Exception\EmptyCartException;
+use App\Exception\OrderTotalTooHighException;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Component\Workflow\WorkflowInterface;
@@ -20,6 +21,9 @@ use Symfony\Component\Workflow\WorkflowInterface;
  */
 final class OrderPlacer
 {
+    /** Plafond métier d'une commande (centimes), sous la limite d'INT UNSIGNED (4 294 967 295). */
+    public const MAX_ORDER_TOTAL_IN_CENTS = 4_000_000_000;
+
     public function __construct(
         private readonly CartService $cart,
         private readonly EntityManagerInterface $em,
@@ -29,8 +33,9 @@ final class OrderPlacer
     }
 
     /**
-     * @throws EmptyCartException   panier vide
-     * @throws CartChangedException panier corrigé ou différent de celui affiché au client
+     * @throws EmptyCartException         panier vide
+     * @throws CartChangedException       panier corrigé ou différent de celui affiché au client
+     * @throws OrderTotalTooHighException total supérieur à MAX_ORDER_TOTAL_IN_CENTS
      */
     public function place(User $customer, ShippingAddress $address, string $expectedFingerprint): Order
     {
@@ -40,6 +45,10 @@ final class OrderPlacer
         }
         if ([] !== $summary->notices || !hash_equals($summary->fingerprint(), $expectedFingerprint)) {
             throw new CartChangedException($summary->notices);
+        }
+
+        if ($summary->totalInCents > self::MAX_ORDER_TOTAL_IN_CENTS) {
+            throw new OrderTotalTooHighException();
         }
 
         $order = $this->em->wrapInTransaction(function () use ($customer, $address, $summary): Order {

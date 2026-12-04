@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Tests\Unit;
 
 use App\Entity\Order;
-use App\Entity\Product;
 use App\Entity\OrderItem;
+use App\Entity\Product;
 use App\Entity\User;
 use App\Exception\InsufficientStockException;
 use App\Payment\PaymentGatewayInterface;
@@ -180,11 +180,14 @@ final class PaymentProcessorTest extends TestCase
         $driver = new class('verrou') extends \Exception implements DriverException {
             public function getSQLState(): ?string
             {
-                return new Marking();
+                return null;
             }
         };
 
-        return new $classe($driver, null);
+        $exception = new $classe($driver, null);
+        \assert($exception instanceof RetryableException);
+
+        return $exception;
     }
 
     /** @return iterable<string, array{class-string<RetryableException>}> */

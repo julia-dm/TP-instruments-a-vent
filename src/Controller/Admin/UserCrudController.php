@@ -15,6 +15,7 @@ use EasyCorp\Bundle\EasyAdminBundle\Collection\FilterCollection;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Actions;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
+use EasyCorp\Bundle\EasyAdminBundle\Config\KeyValueStore;
 use EasyCorp\Bundle\EasyAdminBundle\Context\AdminContext;
 use EasyCorp\Bundle\EasyAdminBundle\Controller\AbstractCrudController;
 use EasyCorp\Bundle\EasyAdminBundle\Dto\EntityDto;
@@ -24,7 +25,6 @@ use EasyCorp\Bundle\EasyAdminBundle\Field\DateTimeField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\EmailField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\IdField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\IntegerField;
-use EasyCorp\Bundle\EasyAdminBundle\Config\KeyValueStore;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Form\Extension\Core\Type\PasswordType;
 use Symfony\Component\Form\Extension\Core\Type\RepeatedType;
@@ -35,6 +35,9 @@ use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Validator\Constraints as Assert;
 
+/**
+ * @extends AbstractCrudController<User>
+ */
 #[IsGranted('ROLE_ADMIN')]
 class UserCrudController extends AbstractCrudController
 {
@@ -128,11 +131,17 @@ class UserCrudController extends AbstractCrudController
         return $queryBuilder;
     }
 
+    /**
+     * @return FormBuilderInterface<mixed>
+     */
     public function createNewFormBuilder(EntityDto $entityDto, KeyValueStore $formOptions, AdminContext $context): FormBuilderInterface
     {
         return $this->addPasswordField(parent::createNewFormBuilder($entityDto, $formOptions, $context), true);
     }
 
+    /**
+     * @return FormBuilderInterface<mixed>
+     */
     public function createEditFormBuilder(EntityDto $entityDto, KeyValueStore $formOptions, AdminContext $context): FormBuilderInterface
     {
         return $this->addPasswordField(parent::createEditFormBuilder($entityDto, $formOptions, $context), false);
@@ -207,6 +216,10 @@ class UserCrudController extends AbstractCrudController
 
     /**
      * Ajoute le champ non mappé du mot de passe en clair ; il est haché après validation du formulaire.
+     *
+     * @param FormBuilderInterface<mixed> $builder
+     *
+     * @return FormBuilderInterface<mixed>
      */
     private function addPasswordField(FormBuilderInterface $builder, bool $required): FormBuilderInterface
     {

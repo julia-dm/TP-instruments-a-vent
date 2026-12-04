@@ -46,7 +46,10 @@ final class EspaceCommandesTest extends WebTestCase
         $em = static::getContainer()->get(EntityManagerInterface::class);
         $em->clear();
 
-        return $em->find(Order::class, $order->getId())->getStatus();
+        $relue = $em->find(Order::class, $order->getId());
+        \assert($relue instanceof Order);
+
+        return $relue->getStatus();
     }
 
     private function urlAnnulation(Order $order): string
@@ -77,7 +80,7 @@ final class EspaceCommandesTest extends WebTestCase
         $client->request('GET', '/compte/commandes');
 
         self::assertResponseIsSuccessful();
-        $contenu = $client->getResponse()->getContent();
+        $contenu = (string) $client->getResponse()->getContent();
         self::assertStringContainsString($enAttente->getReference(), $contenu);
         self::assertStringContainsString($payee->getReference(), $contenu);
         self::assertStringNotContainsString($panier->getReference(), $contenu, 'Une commande « cart » ne doit pas être listée.');
@@ -108,9 +111,9 @@ final class EspaceCommandesTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('h1', $order->getReference());
         self::assertSelectorTextContains('.cart-table tbody', 'Flûte test');
-        $total = preg_replace('/\s+/u', ' ', $client->getCrawler()->filter('tfoot .price')->text());
+        $total = (string) preg_replace('/\s+/u', ' ', $client->getCrawler()->filter('tfoot .price')->text());
         self::assertStringContainsString('2 469,12', $total, '2 x 1 234,56 EUR.');
-        self::assertSelectorTextContains('address', $order->getShippingAddress()->getCity());
+        self::assertSelectorTextContains('address', (string) $order->getShippingAddress()?->getCity());
     }
 
     public function testCommandeDUnAutreClientRenvoie404(): void

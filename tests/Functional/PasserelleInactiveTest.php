@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Tests\Functional;
 
 use App\Factory\UserFactory;
+use App\Payment\Fake\FakePaymentGateway;
 use App\Tests\Support\ConnexionTrait;
 use App\Tests\Support\PaiementTrait;
-use App\Payment\Fake\FakePaymentGateway;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Zenstruck\Foundry\Test\Factories;

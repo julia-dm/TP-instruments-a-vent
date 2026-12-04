@@ -13,7 +13,19 @@ Orchestration : `compose.yaml` (projet `ecommerce-sandbox`), commandes via `dock
 | `phpmyadmin` | `phpmyadmin:5` | 8080 | Administration SQL (connexion automatique en `root`) |
 | `mailer` | `axllent/mailpit` | 8025 (web), 1025 (SMTP) | Capture des e-mails (`http://localhost:8025`) |
 
-Aucun Node.js dans l'image (AssetMapper). Séparation stricte : nginx ne contient pas PHP, php-fpm ne sert pas de HTTP.
+Aucun Node.js dans l'image (AssetMapper). Séparation stricte : nginx ne contient pas PHP, php-fpm ne sert pas de HTTP. php-fpm et le worker tournent sous l'utilisateur non-root `app` (UID/GID `DOCKER_UID`/`DOCKER_GID`).
+
+## Premier démarrage
+
+```bash
+docker compose up -d --build                                   # construit php et worker, démarre la stack
+docker compose exec php php bin/console doctrine:migrations:migrate -n
+docker compose exec php php bin/console doctrine:fixtures:load -n   # données de démo (catalogue, comptes, commandes)
+```
+
+Comptes de démo (voir `src/Story/AppStory.php`) : `admin@instruments.test` / `admin1234` (back-office `http://localhost:8000/admin`, rôle `ROLE_ADMIN`) et `client@instruments.test` / `motdepasse`.
+
+Variables Symfony utiles en dev : `PAYMENT_GATEWAY=fake` (`.env.dev` et `.env.test`), `MESSENGER_TRANSPORT_DSN=doctrine://default?auto_setup=0` (`.env`). `PAYMENT_GATEWAY` est vide dans `.env` : aucune passerelle n'est alors active (choix explicite par environnement, ADR 0005).
 
 ## Volumes
 
@@ -65,7 +77,7 @@ Rôle : l'e-mail de confirmation de commande est envoyé de façon asynchrone (t
 Commande du service : `php bin/console messenger:consume async --time-limit=3600 --memory-limit=128M -vv`, avec `restart: unless-stopped`. Le worker s'arrête volontairement au bout d'une heure ou à 128 Mo, Docker le relance (ce qui libère aussi la mémoire).
 
 Points d'attention :
-- **Code en mémoire** : le worker ne voit pas les modifications de code (handlers, services, config). Après un changement : `docker compose restart worker` (ou `docker compose exec php php bin/console messenger:stop-workers`, Docker relance le conteneur).
+- **Code en mémoire** : le worker charge le code au démarrage. Il ne voit donc **pas** les modifications des gabarits d'e-mail (`templates/emails/`), des handlers, des services ou de la configuration (`mailer`, `messenger`). Après un tel changement : `docker compose restart worker` (ou `docker compose exec php php bin/console messenger:stop-workers`, Docker relance le conteneur).
 - **Poste neuf** : tant que `vendor/` n'existe pas, le worker échoue et redémarre en boucle. C'est sans gravité : il se stabilise après `docker compose exec php composer install`. Pour éviter le bruit, on peut démarrer d'abord le reste (`docker compose up -d nginx php database phpmyadmin mailer`), installer les dépendances, puis `docker compose up -d worker`.
 - **Un seul build** : `php` et `worker` partagent le tag `ecommerce-sandbox-php` ; `docker compose build php` suffit, puis `docker compose up -d` recrée les deux.
 - Logs : `docker compose logs -f worker`. Messages en échec : voir ci-dessous.
@@ -83,6 +95,17 @@ docker compose exec php php bin/console messenger:failed:remove <id>       # sup
 ```
 
 Consigne d'exploitation : examiner puis purger régulièrement (`messenger:failed:remove --all` après analyse) afin de ne pas conserver ces données sans limite. En préproduction, une tâche planifiée de purge est à prévoir à l'étape 13 (déploiement VPS). En dev, purger avant de partager une base.
+
+## Expiration des commandes en attente de paiement
+
+Commande `app:orders:expire` (`src/Command/ExpirePendingOrdersCommand.php`) : annule (transition `cancel`, contexte `source=expiration`) les commandes `pending_payment` plus anciennes que le délai. Chaque annulation passe par `OrderTransitioner` ; une erreur sur une commande est comptée (« en échec ») sans interrompre le lot.
+
+```bash
+docker compose exec php php bin/console app:orders:expire --dry-run                 # lister sans annuler (délai : 24 h par défaut)
+docker compose exec php php bin/console app:orders:expire --older-than=24           # annuler
+```
+
+Option `--older-than` : entier d'heures ≥ 1. Aucune planification en dev : la tâche planifiée (cron ou équivalent) est à mettre en place en préproduction (étape 13).
 
 ## Commandes destructrices
 

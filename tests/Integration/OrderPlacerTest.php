@@ -20,7 +20,6 @@ use App\Service\OrderPlacer;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 use Zenstruck\Foundry\Test\Factories;
@@ -88,12 +87,13 @@ final class OrderPlacerTest extends KernelTestCase
 
         $this->em->clear();
         $relue = $this->em->find(Order::class, $id);
+        \assert($relue instanceof Order);
         self::assertSame(OrderStatus::PendingPayment, $relue->getStatus(), 'La commande doit être persistée en pending_payment.');
         self::assertNotNull($relue->getPlacedAt(), 'placedAt doit être renseigné.');
         self::assertSame(2 * 123456 + 3 * 1999, $relue->getTotalInCents(), 'Total exact en centimes : 246 912 + 5 997.');
         self::assertSame(252909, $relue->getTotalInCents());
         self::assertCount(2, $relue->getItems());
-        self::assertSame('Bruxelles', $relue->getShippingAddress()->getCity());
+        self::assertSame('Bruxelles', $relue->getShippingAddress()?->getCity());
         self::assertSame(ShippingCountry::Belgique, $relue->getShippingAddress()->getCountry());
 
         $lignes = [];
@@ -123,6 +123,7 @@ final class OrderPlacerTest extends KernelTestCase
         $this->em->clear();
 
         $relue = $this->em->find(Order::class, $id);
+        \assert($relue instanceof Order);
         $item = $relue->getItems()[0];
         self::assertSame('Avant', $item->getProductName());
         self::assertSame(5000, $item->getUnitPriceInCents());

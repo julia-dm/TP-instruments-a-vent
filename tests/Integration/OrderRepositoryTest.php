@@ -65,10 +65,14 @@ final class OrderRepositoryTest extends KernelTestCase
             ->withShippingAddress($adresse)
             ->withTransitions($transitions)
             ->create(['customer' => $client])
-            ;
+        ;
     }
 
-    /** @param list<Order> $commandes @return list<string> */
+    /**
+     * @param list<Order> $commandes
+     *
+     * @return list<string>
+     */
     private function references(array $commandes): array
     {
         return array_map(static fn (Order $o): string => $o->getReference(), $commandes);

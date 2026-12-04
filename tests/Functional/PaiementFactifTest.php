@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Functional;
 
 use App\Entity\Order;
+use App\Entity\Product;
 use App\Entity\User;
 use App\Factory\UserFactory;
 use App\Tests\Support\ConnexionTrait;
@@ -40,7 +41,13 @@ final class PaiementFactifTest extends WebTestCase
         return '/paiement-factice/'.$order->getId()->toRfc4122().('' === $action ? '' : '/'.$action);
     }
 
-    /** Client connecté (créé avant les factories) et commande en attente de paiement de 2 x 50,00 EUR. */
+    /**
+     * Client connecté (créé avant les factories) et commande en attente de paiement de 2 x 50,00 EUR.
+     *
+     * @param list<string> $transitions
+     *
+     * @return array{0: KernelBrowser, 1: Order, 2: Product}
+     */
     private function scenario(array $transitions = ['checkout'], int $stock = 5): array
     {
         $client = $this->creerClient();
@@ -323,5 +330,47 @@ final class PaiementFactifTest extends WebTestCase
             $client->request('GET', $this->urlPasserelle($order, $action));
             self::assertResponseStatusCodeSame(405, \sprintf('GET « %s » ne doit pas être permis.', $action));
         }
+    }
+
+    public function testUnIdentifiantQuiNEstPasUnUuidV7RenvoieUne404SurToutesLesRoutes(): void
+    {
+        [$client] = $this->scenario();
+
+        foreach (['', '/succes', '/echec', '/abandon'] as $suffixe) {
+            foreach (['pas-un-uuid', '0b1f2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d'] as $mauvais) {
+                $url = '/paiement-factice/'.$mauvais.$suffixe;
+                '' === $suffixe
+                    ? $client->request('GET', $url)
+                    : $this->poster($client, $url);
+                self::assertResponseStatusCodeSame(404, \sprintf('« %s » doit renvoyer 404.', $url));
+            }
+        }
+    }
+
+    public function testEchecSurUneCommandeDejaPayeeNeChangeRienEtAvertit(): void
+    {
+        [$client, $order, $produit] = $this->scenario(['checkout', 'pay']);
+
+        $this->poster($client, $this->urlPasserelle($order, 'echec'));
+
+        self::assertResponseRedirects($this->urlCommande($order));
+        $client->followRedirect();
+        self::assertSelectorTextContains('.flash-warning', 'ne peut pas être payée');
+        self::assertSame('paid', $this->statutEnBase($order));
+        self::assertSame(5, $this->stockEnBase($produit));
+    }
+
+    public function testSuccesSurUneCommandeAnnuleeAvertitSansStockNiEmail(): void
+    {
+        [$client, $order, $produit] = $this->scenario(['checkout', 'cancel']);
+
+        $this->poster($client, $this->urlPasserelle($order, 'succes'));
+
+        self::assertResponseRedirects($this->urlCommande($order));
+        $client->followRedirect();
+        self::assertSelectorTextContains('.flash-warning', 'ne peut pas être payée');
+        self::assertSame('cancelled', $this->statutEnBase($order));
+        self::assertSame(5, $this->stockEnBase($produit));
+        self::assertSame(0, $this->courrielsEnFile());
     }
 }

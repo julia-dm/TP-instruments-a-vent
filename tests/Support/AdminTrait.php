@@ -8,6 +8,7 @@ use App\Entity\User;
 use App\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\DomCrawler\Field\FileFormField;
 
 /**
  * Aides pour les tests fonctionnels du back-office. À utiliser avec ConnexionTrait et Factories.
@@ -37,7 +38,12 @@ trait AdminTrait
         };
     }
 
-    /** POST « même origine » (jeton CSRF stateless) avec en-tête Origin. */
+    /**
+     * POST « même origine » (jeton CSRF stateless) avec en-tête Origin.
+     *
+     * @param array<string, mixed> $champs
+     * @param array<string, mixed> $fichiers
+     */
     private function posterFormulaire(KernelBrowser $client, string $url, array $champs = [], array $fichiers = []): void
     {
         $client->request('POST', $url, $champs, $fichiers, [
@@ -46,12 +52,19 @@ trait AdminTrait
         ]);
     }
 
-    /** Soumet le formulaire contenant le bouton donné, en forçant les en-têtes de même origine. */
+    /**
+     * Soumet le formulaire contenant le bouton donné, en forçant les en-têtes de même origine.
+     *
+     * @param array<string, mixed>  $valeurs
+     * @param array<string, string> $fichiers
+     */
     private function soumettre(KernelBrowser $client, Crawler $crawler, string $bouton, array $valeurs = [], array $fichiers = []): Crawler
     {
         $formulaire = $crawler->selectButton($bouton)->form($valeurs);
         foreach ($fichiers as $nom => $chemin) {
-            $formulaire[$nom]->upload($chemin);
+            $champ = $formulaire[$nom];
+            \assert($champ instanceof FileFormField);
+            $champ->upload($chemin);
         }
 
         return $client->submit($formulaire, [], [

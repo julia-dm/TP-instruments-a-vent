@@ -9,11 +9,16 @@ use App\Enum\ShippingCountry;
 use App\Form\ShippingAddressType;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Form\FormFactoryInterface;
+use Symfony\Component\Form\FormInterface;
 
 final class AdresseLivraisonFormulaireTest extends KernelTestCase
 {
-    /** @param array<string, string> $surcharge */
-    private function soumettre(array $surcharge = []): \Symfony\Component\Form\FormInterface
+    /**
+     * @param array<string, string> $surcharge
+     *
+     * @return FormInterface<ShippingAddressData>
+     */
+    private function soumettre(array $surcharge = []): FormInterface
     {
         $data = new ShippingAddressData();
         $form = static::getContainer()->get(FormFactoryInterface::class)->create(ShippingAddressType::class, $data, ['csrf_protection' => false]);

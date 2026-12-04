@@ -31,9 +31,10 @@ final class ProductAdminUpdaterTest extends KernelTestCase
         return static::getContainer()->get(ProductAdminUpdater::class);
     }
 
+    /** @return array<int|string, mixed> */
     private function enBase(Product $produit): array
     {
-        return $this->connexion()->fetchAssociative('SELECT name, stock, version FROM product WHERE id = ?', [$produit->getId()->toBinary()]);
+        return (array) $this->connexion()->fetchAssociative('SELECT name, stock, version FROM product WHERE id = ?', [$produit->getId()->toBinary()]);
     }
 
     /** Produit rechargé comme le ferait EasyAdmin à l'affichage du formulaire. */
@@ -42,10 +43,13 @@ final class ProductAdminUpdaterTest extends KernelTestCase
         $id = $produit->getId();
         $this->em()->clear();
 
-        return $this->em()->find(Product::class, $id);
+        $produit = $this->em()->find(Product::class, $id);
+        \assert($produit instanceof Product);
+
+        return $produit;
     }
 
-    public function testUneVersionAJourEstEnregistreeEtLaVersionS_Incremente(): void
+    public function testUneVersionAJourEstEnregistreeEtLaVersionSIncremente(): void
     {
         $produit = $this->recharger($this->produit(stock: 5, nom: 'Avant'));
         $produit->setExpectedVersion($produit->getVersion());

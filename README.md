@@ -74,6 +74,48 @@ docker compose exec php php bin/console doctrine:migrations:migrate -n --env=tes
 docker compose exec php php bin/console doctrine:schema:validate --env=test
 ```
 
+## Données de démo et accès
+
+Après les migrations, charger le catalogue et les commandes de démo (instruments à vent, sous-famille des bois) :
+
+```bash
+docker compose exec php php bin/console doctrine:fixtures:load -n
+```
+
+| Compte | E-mail | Mot de passe | Accès |
+|--------|--------|--------------|-------|
+| Administrateur | `admin@instruments.test` | `admin1234` | back-office <http://localhost:8000/admin> (`ROLE_ADMIN`) |
+| Client | `client@instruments.test` | `motdepasse` | compte client, commandes de démo (connexion sur `/connexion`) |
+
+Paiement : la passerelle `fake` est active en dev (simulation : succès, échec, abandon).
+
+## Qualité du code
+
+Outils de développement (dépendances `--dev`), exécutés dans le conteneur `php` :
+
+```bash
+# Analyse statique PHPStan (niveau 8, config : phpstan.dist.neon ; nécessite le cache dev : var/cache/dev)
+docker compose exec php composer phpstan
+
+# Vérifier le style (PHP-CS-Fixer, @Symfony + @Symfony:risky + strict_types ; config : .php-cs-fixer.dist.php)
+docker compose exec php composer cs-check
+
+# Corriger automatiquement le style
+docker compose exec php composer cs-fix
+```
+
+Si PHPStan se plaint d'un conteneur introuvable, réchauffer le cache : `docker compose exec php php bin/console cache:warmup`.
+PHP-CS-Fixer affiche un avertissement sur PHP 8.5 (la contrainte `php` de `composer.json` est `>=8.2`) : sans conséquence.
+À lancer avant chaque commit, avec `docker compose exec php php bin/phpunit`.
+
+## Documentation
+
+- Architecture et parcours de commande : [docs/architecture/overview.md](docs/architecture/overview.md)
+- Schéma de la base de données : [docs/architecture/database-schema.md](docs/architecture/database-schema.md)
+- Décisions d'architecture (ADR 0001 à 0006) : [docs/architecture/decisions/](docs/architecture/decisions/)
+- Stack Docker de dev : [docs/devops/docker-setup.md](docs/devops/docker-setup.md)
+- GitHub Actions et déploiement VPS de préproduction : à rédiger (étape 13)
+
 ## Projet instruments de musique
 
 Choix de la famille ou des sortes d'instruments :

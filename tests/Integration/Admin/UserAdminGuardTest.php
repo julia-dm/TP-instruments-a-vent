@@ -74,6 +74,7 @@ final class UserAdminGuardTest extends KernelTestCase
         $em->clear();
         $client = $em->find(User::class, $client->getId());
         $admin = $em->find(User::class, $admin->getId());
+        \assert($client instanceof User && $admin instanceof User);
 
         try {
             $this->guard()->assertCanDelete($admin, $client);

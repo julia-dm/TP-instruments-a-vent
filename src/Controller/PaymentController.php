@@ -13,6 +13,7 @@ use App\Security\Voter\OrderVoter;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\AutowireServiceClosure;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Attribute\Cache;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Requirement\Requirement;
@@ -23,6 +24,7 @@ use Symfony\Component\Uid\Uuid;
 
 /** Démarrage du paiement, indépendant de la passerelle active. */
 #[IsGranted('ROLE_USER')]
+#[Cache(noStore: true)]
 final class PaymentController extends AbstractController
 {
     public function __construct(

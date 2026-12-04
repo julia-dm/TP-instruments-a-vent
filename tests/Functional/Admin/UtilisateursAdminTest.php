@@ -22,6 +22,7 @@ final class UtilisateursAdminTest extends WebTestCase
     use PaiementTrait;
     use ResetDatabase;
 
+    /** @return array<string, mixed>|null */
     private function ligneUtilisateur(string $email): ?array
     {
         $ligne = $this->connexion()->fetchAssociative('SELECT id, email, roles, password FROM `user` WHERE email = ?', [$email]);
@@ -101,7 +102,7 @@ final class UtilisateursAdminTest extends WebTestCase
         $client = $this->creerClient();
         $this->connecterAdmin($client);
         $cible = UserFactory::createOne(['email' => 'cible@test.local', 'plainPassword' => 'ancien-secret']);
-        $hashAvant = $this->ligneUtilisateur('cible@test.local')['password'];
+        $hashAvant = $this->ligneUtilisateur('cible@test.local')['password'] ?? null;
 
         $crawler = $client->request('GET', $this->urlAdmin('user', 'edit', $this->idRfc($cible)));
         $this->soumettre($client, $crawler, 'Sauvegarder', ['User[email]' => 'cible-modifiee@test.local']);
@@ -116,7 +117,7 @@ final class UtilisateursAdminTest extends WebTestCase
         $client = $this->creerClient();
         $this->connecterAdmin($client);
         $cible = UserFactory::createOne(['email' => 'cible@test.local', 'plainPassword' => 'ancien-secret']);
-        $hashAvant = $this->ligneUtilisateur('cible@test.local')['password'];
+        $hashAvant = $this->ligneUtilisateur('cible@test.local')['password'] ?? null;
 
         $crawler = $client->request('GET', $this->urlAdmin('user', 'edit', $this->idRfc($cible)));
         $this->soumettre($client, $crawler, 'Sauvegarder', [
@@ -124,7 +125,7 @@ final class UtilisateursAdminTest extends WebTestCase
             'User[plainPassword][second]' => 'nouveau-secret',
         ]);
 
-        $hashApres = $this->ligneUtilisateur('cible@test.local')['password'];
+        $hashApres = $this->ligneUtilisateur('cible@test.local')['password'] ?? null;
         self::assertNotSame($hashAvant, $hashApres, 'Le hash doit changer.');
         self::assertNotSame('nouveau-secret', $hashApres);
     }
@@ -154,7 +155,7 @@ final class UtilisateursAdminTest extends WebTestCase
         $this->posterFormulaire($client, $formulaire->getUri(), $champs);
 
         $ligne = $this->ligneUtilisateur(self::ADMIN_EMAIL);
-        self::assertStringContainsString('ROLE_ADMIN', (string) $ligne['roles'], 'Le rôle administrateur doit être conservé.');
+        self::assertStringContainsString('ROLE_ADMIN', (string) ($ligne['roles'] ?? ''), 'Le rôle administrateur doit être conservé.');
         $client->followRedirect();
         self::assertStringContainsString('vous retirer le rôle administrateur', $this->messagesFlash($client), 'Le refus serveur doit être signalé (et non un simple échec de formulaire).');
     }
@@ -173,7 +174,7 @@ final class UtilisateursAdminTest extends WebTestCase
         $this->posterFormulaire($client, $this->urlAdmin('user', 'edit', $this->idRfc($cible)), $champs);
 
         self::assertResponseStatusCodeSame(422);
-        self::assertStringNotContainsString('ROLE_SUPER_ADMIN', (string) $this->ligneUtilisateur('cible@test.local')['roles'], 'Le rôle forgé ne doit pas être enregistré.');
+        self::assertStringNotContainsString('ROLE_SUPER_ADMIN', (string) ($this->ligneUtilisateur('cible@test.local')['roles'] ?? ''), 'Le rôle forgé ne doit pas être enregistré.');
     }
 
     public function testUnAdminPeutRetirerLeRoleAdminAUnAutreAdminQuandIlEnResteUn(): void
@@ -187,7 +188,7 @@ final class UtilisateursAdminTest extends WebTestCase
         unset($champs['User']['roles']);
         $this->posterFormulaire($client, $this->urlAdmin('user', 'edit', $this->idRfc($autre)), $champs);
 
-        self::assertStringNotContainsString('ROLE_ADMIN', (string) $this->ligneUtilisateur('autre-admin@test.local')['roles'], 'Le rôle doit être retiré : un autre administrateur subsiste.');
+        self::assertStringNotContainsString('ROLE_ADMIN', (string) ($this->ligneUtilisateur('autre-admin@test.local')['roles'] ?? ''), 'Le rôle doit être retiré : un autre administrateur subsiste.');
     }
 
     public function testUnFormulaireAdminPosteDepuisUneAutreOrigineSansJetonValideEstRejete(): void
