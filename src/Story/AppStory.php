@@ -34,85 +34,79 @@ final class AppStory extends Story
     public const CLIENT_PASSWORD = 'motdepasse';
 
     /**
-     * slug => [nom, description, image, produits]. Produit : [nom, description, prix en centimes, stock].
+     * slug => [nom, description, produits]. Produit : [nom, description, prix TTC en centimes, stock, image].
      */
     private const CATALOGUE = [
         'flutes-traversieres' => [
             'Flûtes traversières',
             'Flûtes en ut, du modèle d\'étude à l\'instrument de concert en argent massif.',
-            'flute-traversiere.jpg',
             [
-                ['Yamaha YFL-222', 'Flûte d\'étude en maillechort argenté, tête courbe ou droite, mécanisme en ligne. Idéale pour débuter.', 63000, 12],
-                ['Trevor James 10X', 'Flûte d\'étude à plateaux fermés, tête argentée, bonne projection. Livrée avec étui.', 52000, 8],
-                ['Pearl PF-505E', 'Flûte d\'étude avancée avec mécanisme de mi, embouchure ovale. Sonorité chaleureuse.', 98000, 5],
-                ['Yamaha YFL-372', 'Tête en argent massif, corps argenté, pieds en si. Pour l\'élève avancé.', 134000, 4],
-                ['Miyazawa PA-102', 'Flûte professionnelle à tête en argent massif, clés en ligne. Réponse précise.', 289000, 2],
-                ['Powell Sonare 801', 'Flûte professionnelle en argent massif, tube mince, réputée pour sa projection.', 520000, 1],
+                ['Yamaha YFL-222', 'Flûte d\'étude en maillechort argenté, tête courbe ou droite, mécanisme en ligne. Idéale pour débuter.', 74900, 12, 'flute-traversiere.jpg'],
+                ['Trevor James 10X', 'Flûte d\'étude à plateaux fermés, tête argentée, bonne projection. Livrée avec étui.', 67900, 8, 'flute-traversiere-5.jpg'],
+                ['Pearl PF-505E', 'Flûte d\'étude avancée avec mécanisme de mi, embouchure ovale. Sonorité chaleureuse.', 116900, 5, 'flute-traversiere-6.jpg'],
+                ['Yamaha YFL-372', 'Tête en argent massif, corps argenté, pieds en si. Pour l\'élève avancé.', 164900, 4, 'flute-traversiere-2.jpg'],
+                ['Miyazawa PA-102', 'Flûte professionnelle à tête en argent massif, clés en ligne. Réponse précise.', 349000, 2, 'flute-traversiere-4.jpg'],
+                ['Powell Sonare 801', 'Flûte professionnelle en argent massif, tube mince, réputée pour sa projection.', 589000, 1, 'flute-traversiere-3.jpg'],
             ],
         ],
         'flutes-a-bec' => [
             'Flûtes à bec',
-            'Flûtes à bec soprano, alto, ténor et basse, en plastique ou en bois de poirier et de buis.',
-            'flute-a-bec.jpg',
+            'Flûtes à bec soprano, alto et ténor, en plastique ou en bois de poirier et de buis.',
             [
-                ['Yamaha YRS-24B soprano', 'Flûte à bec soprano en ABS, doigtés baroques. Robuste, parfaite pour l\'école.', 1290, 60],
-                ['Mollenhauer Prima alto', 'Flûte à bec alto en plastique de haute qualité, justesse remarquable.', 8900, 20],
-                ['Moeck Rondo soprano', 'Flûte à bec soprano en érable, doigtés baroques, timbre rond.', 12500, 15],
-                ['Küng Studio alto', 'Alto en poirier suisse, bec à fenêtre étroite, pour l\'élève avancé.', 24900, 9],
-                ['Mollenhauer Denner ténor', 'Ténor en buis d\'après Denner, doubles trous, pour l\'ensemble de flûtes.', 68000, 3],
-                ['Moeck Rottenburgh basse', 'Basse en érable avec clé de fa, étui rigide fourni.', 94000, 2],
+                ['Yamaha YRS-24B soprano', 'Flûte à bec soprano en ABS, doigtés baroques. Robuste, parfaite pour l\'école.', 1290, 60, 'flute-a-bec-2.jpg'],
+                ['Mollenhauer Prima alto', 'Flûte à bec alto en plastique de haute qualité, justesse remarquable.', 8900, 20, 'flute-a-bec.jpg'],
+                ['Moeck Rondo alto', 'Flûte à bec alto en érable, doigtés baroques, timbre rond.', 18900, 15, 'flute-a-bec-3.jpg'],
+                ['Küng Studio alto', 'Alto en poirier suisse, bec à fenêtre étroite, pour l\'élève avancé.', 31900, 9, 'flute-a-bec-4.jpg'],
+                ['Mollenhauer Denner ténor', 'Ténor en buis d\'après Denner, doubles trous, pour l\'ensemble de flûtes.', 149000, 3, 'flute-a-bec-5.jpg'],
+                ['Moeck Rottenburgh ténor', 'Ténor en érable d\'après Rottenburgh, doubles trous, étui rigide fourni.', 84900, 2, 'flute-a-bec-6.jpg'],
             ],
         ],
         'clarinettes' => [
             'Clarinettes',
             'Clarinettes en si bémol et en la, en ABS ou en grenadille, pour l\'orchestre comme pour le jazz.',
-            'clarinette.jpg',
             [
-                ['Yamaha YCL-255', 'Clarinette si bémol en ABS, 17 clés, 6 anneaux. Référence pour débuter.', 49000, 14],
-                ['Buffet Crampon E11', 'Clarinette si bémol en grenadille, tradition française, timbre rond.', 112000, 7],
-                ['Selmer Paris Signature', 'Clarinette si bémol en grenadille, justesse soignée, clétage argenté.', 198000, 4],
-                ['Yamaha YCL-450', 'Clarinette si bémol en grenadille, perce affinée, pour l\'élève avancé.', 143000, 5],
-                ['Buffet Crampon Tosca', 'Clarinette professionnelle en grenadille, réponse souple, projection ample.', 395000, 2],
-                ['Buffet Crampon R13 en la', 'Clarinette en la, standard de l\'orchestre, grenadille sélectionnée.', 312000, 0],
+                ['Yamaha YCL-255', 'Clarinette si bémol en ABS, 17 clés, 6 anneaux. Référence pour débuter.', 64900, 14, 'clarinette-5.jpg'],
+                ['Buffet Crampon E11', 'Clarinette si bémol en grenadille, tradition française, timbre rond.', 104900, 7, 'clarinette-2.jpg'],
+                ['Selmer Paris Signature', 'Clarinette si bémol en grenadille, justesse soignée, clétage argenté.', 339000, 4, 'clarinette.jpg'],
+                ['Yamaha YCL-450', 'Clarinette si bémol en grenadille, perce affinée, pour l\'élève avancé.', 159000, 5, 'clarinette-6.jpg'],
+                ['Buffet Crampon Tosca', 'Clarinette professionnelle en grenadille, réponse souple, projection ample.', 489000, 2, 'clarinette-3.jpg'],
+                ['Buffet Crampon R13 en la', 'Clarinette en la, standard de l\'orchestre, grenadille sélectionnée.', 389000, 0, 'clarinette-4.jpg'],
             ],
         ],
         'hautbois' => [
             'Hautbois',
             'Hautbois d\'étude et de concert, systèmes conservatoire, à anches doubles.',
-            'hautbois.jpg',
             [
-                ['Yamaha YOB-241', 'Hautbois d\'étude en ABS, système conservatoire, mécanisme robuste.', 169000, 6],
-                ['Buffet Crampon BC4052', 'Hautbois en grenadille, tradition française, 2e octave automatique.', 340000, 3],
-                ['Loree Royal', 'Hautbois professionnel en grenadille, clétage argenté, grande finesse.', 780000, 1],
-                ['Howarth S10', 'Hautbois d\'étude supérieur en grenadille, sonorité claire.', 295000, 3],
-                ['Marigaux M2', 'Hautbois semi-professionnel en grenadille, pour le conservatoire.', 410000, 2],
-                ['Fox 333', 'Hautbois d\'étude en résine, excellent rapport qualité-prix.', 120000, 6],
+                ['Yamaha YOB-241', 'Hautbois d\'étude en ABS, système conservatoire, mécanisme robuste.', 209000, 6, 'hautbois-6.jpg'],
+                ['Buffet Crampon BC4052', 'Hautbois en grenadille, tradition française, 2e octave automatique.', 389000, 3, 'hautbois.jpg'],
+                ['Loree Royal', 'Hautbois professionnel en grenadille, clétage argenté, grande finesse.', 1189000, 1, 'hautbois-3.jpg'],
+                ['Howarth S10', 'Hautbois d\'étude supérieur en grenadille, sonorité claire.', 309000, 3, 'hautbois-5.jpg'],
+                ['Marigaux M2', 'Hautbois semi-professionnel en grenadille, pour le conservatoire.', 579000, 2, 'hautbois-4.jpg'],
+                ['Fox 333', 'Hautbois d\'étude en résine, excellent rapport qualité-prix.', 169000, 6, 'hautbois-2.jpg'],
             ],
         ],
         'bassons' => [
             'Bassons',
             'Bassons et contrebassons du modèle d\'étude au modèle de concert, en érable.',
-            'basson.jpg',
             [
-                ['Fox Renard 220', 'Basson d\'étude en érable, 24 clés, bocal inclus. Pour débuter.', 390000, 4],
-                ['Schreiber WS 5016', 'Basson en érable flammé, système allemand, justesse soignée.', 1250000, 2],
-                ['Heckel 9000', 'Basson de concert, érable de choix, sonorité profonde.', 2890000, 1],
-                ['Moosmann 222', 'Basson pour l\'élève avancé, finition vernie, clés argentées.', 1480000, 2],
-                ['Fox Renard 240', 'Basson semi-professionnel en érable, mécanisme révisé en atelier.', 650000, 3],
-                ['Yamaha YFG-811', 'Basson professionnel, construction raffinée, réponse équilibrée.', 1980000, 1],
+                ['Fox Renard 220', 'Basson d\'étude en érable, 24 clés, bocal inclus. Pour débuter.', 569000, 4, 'basson-6.jpg'],
+                ['Schreiber WS 5016', 'Basson en érable flammé, système allemand, justesse soignée.', 1490000, 2, 'basson.jpg'],
+                ['Heckel 9000', 'Basson de concert, érable de choix, sonorité profonde.', 4290000, 1, 'basson-3.jpg'],
+                ['Moosmann 222', 'Basson pour l\'élève avancé, finition vernie, clés argentées.', 1189000, 2, 'basson-4.jpg'],
+                ['Fox Renard 240', 'Basson semi-professionnel en érable, mécanisme révisé en atelier.', 949000, 3, 'basson-5.jpg'],
+                ['Yamaha YFG-811', 'Basson professionnel, construction raffinée, réponse équilibrée.', 1749000, 1, 'basson-2.jpg'],
             ],
         ],
         'saxophones' => [
             'Saxophones',
             'Saxophones soprano, alto, ténor et baryton, des modèles d\'étude aux instruments de scène.',
-            'saxophone.jpg',
             [
-                ['Yamaha YAS-280 alto', 'Saxophone alto verni or, léger et ergonomique. Le plus vendu pour débuter.', 119000, 15],
-                ['Selmer Paris Axos alto', 'Alto à corps en laiton, gravure soignée, sonorité riche pour le jazz.', 360000, 5],
-                ['Yamaha YTS-480 ténor', 'Ténor verni or, perce étudiée, grave puissant et souple.', 239000, 6],
-                ['Yanagisawa A-WO1 alto', 'Alto de conservatoire en laiton verni, mécanique précise.', 295000, 4],
-                ['Selmer Paris Supreme ténor', 'Ténor professionnel, gravure à la main, polyvalence totale.', 780000, 2],
-                ['Keilwerth SX90R baryton', 'Baryton en laiton, grave jusqu\'au la, pour le big band.', 840000, 1],
+                ['Yamaha YAS-280 alto', 'Saxophone alto verni or, léger et ergonomique. Le plus vendu pour débuter.', 124900, 15, 'saxophone.jpg'],
+                ['Selmer Paris Axos alto', 'Alto à corps en laiton, gravure soignée, sonorité riche pour le jazz.', 329000, 5, 'saxophone-2.jpg'],
+                ['Yamaha YTS-480 ténor', 'Ténor verni or, perce étudiée, grave puissant et souple.', 259000, 6, 'saxophone-5.jpg'],
+                ['Yanagisawa A-WO1 alto', 'Alto de conservatoire en laiton verni, mécanique précise.', 309000, 4, 'saxophone-3.jpg'],
+                ['Selmer Paris Supreme alto', 'Alto professionnel, gravure à la main, polyvalence totale.', 649000, 2, 'saxophone-4.jpg'],
+                ['Keilwerth SX90R baryton', 'Baryton en laiton, grave jusqu\'au la, pour le big band.', 949000, 1, 'saxophone-6.jpg'],
             ],
         ],
     ];
@@ -142,7 +136,7 @@ final class AppStory extends Story
         // Catégories (fixes, ADR 0001) et produits.
         $produits = [];
         $position = 1;
-        foreach (self::CATALOGUE as $slug => [$nom, $description, $image, $liste]) {
+        foreach (self::CATALOGUE as $slug => [$nom, $description, $liste]) {
             /** @var Category $categorie */
             $categorie = CategoryFactory::createOne([
                 'name' => $nom,
@@ -151,7 +145,7 @@ final class AppStory extends Story
                 'position' => $position++,
             ]);
 
-            foreach ($liste as $i => [$nomProduit, $descriptionProduit, $prix, $stock]) {
+            foreach ($liste as $i => [$nomProduit, $descriptionProduit, $prix, $stock, $image]) {
                 /** @var Product $produit */
                 $produit = ProductFactory::createOne([
                     'category' => $categorie,
@@ -159,6 +153,7 @@ final class AppStory extends Story
                     'description' => $descriptionProduit,
                     'priceInCents' => $prix,
                     'stock' => $stock,
+                    // Une photo distincte par produit (public/uploads/products/, crédits dans docs/credits-images.md).
                     'imageFilename' => $image,
                     // Un produit sur 18 retiré du catalogue, pour la démo du back-office.
                     'isActive' => !('hautbois' === $slug && 5 === $i),

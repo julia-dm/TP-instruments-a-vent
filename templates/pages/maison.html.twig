@@ -1,0 +1,100 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}La Maison{% endblock %}
+
+{% block main_class %}main-full{% endblock %}
+
+{% block body %}
+    <header class="page-hero">
+        <div class="container">
+            <p class="eyebrow">La Maison</p>
+            <h1>Une certaine idée de la facture des bois</h1>
+            <p class="page-lead">Souffle &amp; Anche imagine une maison dédiée aux flûtes, clarinettes, hautbois, bassons et saxophones : des instruments choisis pour la justesse de leur facture, la noblesse de leurs matériaux et le soin de leur réglage.</p>
+            <p class="page-note">Souffle &amp; Anche est une boutique de démonstration. Cette page décrit la vision d'une maison fictive, sans prétention historique ni commerciale.</p>
+        </div>
+    </header>
+
+    <section class="page-section" aria-labelledby="heritage-titre">
+        <div class="container craft reveal">
+            <figure class="craft-figure">
+                <img src="{{ asset('images/home/atelier.jpg') }}" alt="" width="1400" height="1050" loading="lazy">
+            </figure>
+            <div class="craft-text">
+                <p class="eyebrow">Savoir-faire et héritage</p>
+                <h2 id="heritage-titre">Un métier de patience</h2>
+                <p>La facture des bois est un art de précision, transmis de génération en génération : tourner, percer, ajuster, régler. Rien n'y est laissé au hasard, car chaque millimètre de perce et chaque tampon influent sur le timbre.</p>
+                <p>Notre vision est de défendre ce geste : proposer des instruments dont la fabrication et la mise au point respectent cette tradition, pour des musiciens qui jouent chaque jour comme pour ceux qui découvrent leur premier instrument.</p>
+            </div>
+        </div>
+    </section>
+
+    <section class="page-section" aria-labelledby="acoustique-titre">
+        <div class="container craft craft--inverse reveal">
+            <figure class="craft-figure">
+                <img src="{{ asset('images/home/hero.jpg') }}" alt="" width="2000" height="1100" loading="lazy">
+            </figure>
+            <div class="craft-text">
+                <p class="eyebrow">Acoustique</p>
+                <h2 id="acoustique-titre">La justesse se construit de l'intérieur</h2>
+                <ul class="craft-points">
+                    <li>
+                        <strong>La perce</strong>
+                        <span>Le profil intérieur du tube, cylindrique ou conique, décide du timbre, de la souplesse d'émission et de la stabilité de l'intonation.</span>
+                    </li>
+                    <li>
+                        <strong>Les cheminées</strong>
+                        <span>Leur hauteur et leur taille déterminent la justesse de chaque note et la netteté de l'attaque.</span>
+                    </li>
+                    <li>
+                        <strong>Le réglage du clétage</strong>
+                        <span>Des clés bien synchronisées, des ressorts équilibrés et des tampons parfaitement fermés : la mécanique doit se faire oublier.</span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </section>
+
+    <section class="page-section" aria-labelledby="materiaux-titre">
+        <div class="container reveal">
+            <header class="section-head">
+                <p class="eyebrow">Matériaux</p>
+                <h2 id="materiaux-titre">Choisis pour leur résonance</h2>
+                <p>Le matériau colore le timbre, mais aussi le toucher et la durée de vie de l'instrument.</p>
+            </header>
+            <ul class="materials">
+                <li><strong>Grenadille</strong><span>Bois dense et stable, apprécié pour la chaleur et la profondeur du timbre des clarinettes et des hautbois.</span></li>
+                <li><strong>Buis</strong><span>Bois fin et clair, traditionnel des flûtes à bec et des instruments anciens, au son rond et doux.</span></li>
+                <li><strong>Érable</strong><span>Bois souple et lumineux, utilisé notamment pour les bassons, pour un timbre chaleureux et nuancé.</span></li>
+                <li><strong>Maillechort</strong><span>Alliage résistant servant de base au clétage et aux corps argentés, facile à entretenir.</span></li>
+                <li><strong>Argent massif</strong><span>Corps et mécanique de flûtes traversières, pour un timbre riche en harmoniques et un jeu souple.</span></li>
+                <li><strong>Laiton</strong><span>Alliage de cuivre et de zinc des saxophones, vernis ou argenté, à la fois sonore et robuste.</span></li>
+            </ul>
+        </div>
+    </section>
+
+    <section class="page-section" aria-labelledby="philosophie-titre">
+        <div class="container reveal">
+            <header class="section-head">
+                <p class="eyebrow">Philosophie</p>
+                <h2 id="philosophie-titre">Un instrument prêt à jouer</h2>
+            </header>
+            <div class="info-grid">
+                <div class="info-card">
+                    <h3>L'essai</h3>
+                    <p>Un instrument se choisit en le jouant. Nous encourageons l'essai et la comparaison avant tout achat.</p>
+                </div>
+                <div class="info-card">
+                    <h3>Le conseil</h3>
+                    <p>Débutant, étudiant ou professionnel : nous orientons chacun vers l'instrument qui correspond à son niveau et à son répertoire.</p>
+                </div>
+                <div class="info-card">
+                    <h3>Le réglage avant expédition</h3>
+                    <p>Chaque instrument est contrôlé et réglé avant de quitter l'atelier, pour être prêt à jouer dès sa réception.</p>
+                </div>
+            </div>
+            <p class="section-foot">
+                <a class="btn btn-primary" href="{{ path('app_catalogue') }}">Découvrir le catalogue</a>
+            </p>
+        </div>
+    </section>
+{% endblock %}

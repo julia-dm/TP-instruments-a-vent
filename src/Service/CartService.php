@@ -48,11 +48,12 @@ final class CartService
 
         $max = $this->maxFor($product);
         $wanted = ($items[$id] ?? 0) + $quantity;
+        $before = $items[$id] ?? 0;
         $final = min($wanted, $max);
         $items[$id] = $final;
         $this->write($items);
 
-        return new CartUpdate($final < $wanted ? CartUpdateStatus::Capped : CartUpdateStatus::Added, $final);
+        return new CartUpdate($final < $wanted ? CartUpdateStatus::Capped : CartUpdateStatus::Added, $final, max(0, $final - $before));
     }
 
     public function setQuantity(string $productId, int $quantity): CartUpdate
@@ -160,6 +161,24 @@ final class CartService
         }
 
         return array_sum($this->read());
+    }
+
+    /**
+     * Quantité déjà présente dans le panier pour un produit (0 si absent), sans SQL.
+     */
+    public function getQuantityOf(string $productId): int
+    {
+        $id = $this->normalize($productId);
+        if (null === $id) {
+            return 0;
+        }
+        $request = $this->requestStack->getCurrentRequest();
+        $session = $this->requestStack->getSession();
+        if (!$session->isStarted() && !($request?->hasPreviousSession() ?? false)) {
+            return 0;
+        }
+
+        return $this->read()[$id] ?? 0;
     }
 
     public function isEmpty(): bool

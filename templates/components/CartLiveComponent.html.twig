@@ -32,12 +32,12 @@
                         </td>
                         <td>{{ line.unitPriceInCents|price }}</td>
                         <td class="cart-qty">
-                            <button type="button" class="btn btn-small" aria-label="Diminuer la quantité"
+                            <button type="button" class="btn btn-small qty-step" aria-label="Diminuer la quantité"
                                     {{ line.quantity <= 1 ? 'disabled' }}
                                     data-action="live#action" data-live-action-param="decrement"
                                     data-live-product-id-param="{{ pid }}">−</button>
                             <span>{{ line.quantity }}</span>
-                            <button type="button" class="btn btn-small" aria-label="Augmenter la quantité"
+                            <button type="button" class="btn btn-small qty-step" aria-label="Augmenter la quantité"
                                     {{ line.quantity >= line.maxQuantity ? 'disabled' }}
                                     data-action="live#action" data-live-action-param="increment"
                                     data-live-product-id-param="{{ pid }}">+</button>
@@ -61,8 +61,8 @@
         <p>
             <button type="button" class="link-button" data-action="live#action" data-live-action-param="clear">Vider le panier</button>
         </p>
-        <p>
-            <a class="btn" href="{{ path('app_checkout') }}">Commander</a>
+        <p class="cart-actions">
+            <a class="btn btn-primary" href="{{ path('app_checkout') }}">Commander</a>
             {% if not is_granted('ROLE_USER') %}
                 <span class="muted">Une connexion (ou un compte) vous sera demandée pour finaliser la commande.</span>
             {% endif %}

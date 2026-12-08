@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Repository;
 
+use App\Dto\CatalogueQuery;
 use App\Entity\Category;
 use App\Entity\Product;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
@@ -27,18 +28,17 @@ class ProductRepository extends ServiceEntityRepository
     }
 
     /**
-     * Produits actifs paginés, éventuellement filtrés par catégorie (catégorie chargée par jointure).
+     * Produits actifs paginés, éventuellement filtrés par catégorie, prix, disponibilité et triés
+     * (catégorie chargée par jointure). Tous les critères passent en paramètres liés.
      *
      * @return Paginator<Product>
      */
-    public function findActivePaginated(int $page, ?Category $category = null, int $perPage = self::PER_PAGE): Paginator
+    public function findActivePaginated(int $page, ?Category $category = null, int $perPage = self::PER_PAGE, ?CatalogueQuery $filters = null): Paginator
     {
         $qb = $this->createQueryBuilder('p')
             ->addSelect('c')
             ->join('p.category', 'c')
             ->andWhere('p.isActive = true')
-            ->orderBy('p.createdAt', 'DESC')
-            ->addOrderBy('p.id', 'DESC')
             ->setFirstResult((max(1, $page) - 1) * $perPage)
             ->setMaxResults($perPage);
 
@@ -46,7 +46,82 @@ class ProductRepository extends ServiceEntityRepository
             $qb->andWhere('p.category = :category')->setParameter('category', $category);
         }
 
+        $sort = CatalogueQuery::SORT_RELEVANCE;
+        if (null !== $filters) {
+            $sort = $filters->sort;
+            if (null !== $filters->minPriceInCents()) {
+                $qb->andWhere('p.priceInCents >= :minPrice')->setParameter('minPrice', $filters->minPriceInCents());
+            }
+            if (null !== $filters->maxPriceInCents()) {
+                $qb->andWhere('p.priceInCents <= :maxPrice')->setParameter('maxPrice', $filters->maxPriceInCents());
+            }
+            if ($filters->inStockOnly) {
+                $qb->andWhere('p.stock > 0');
+            }
+        }
+
+        match ($sort) {
+            CatalogueQuery::SORT_PRICE_ASC => $qb->orderBy('p.priceInCents', 'ASC'),
+            CatalogueQuery::SORT_PRICE_DESC => $qb->orderBy('p.priceInCents', 'DESC'),
+            CatalogueQuery::SORT_NEWEST => $qb->orderBy('p.createdAt', 'DESC'),
+            // Pertinence : produits en stock d'abord, puis les plus récents.
+            default => $qb->addSelect('CASE WHEN p.stock > 0 THEN 0 ELSE 1 END AS HIDDEN outOfStock')
+                ->orderBy('outOfStock', 'ASC')
+                ->addOrderBy('p.createdAt', 'DESC'),
+        };
+        // Départage stable pour une pagination déterministe.
+        $qb->addOrderBy('p.id', 'DESC');
+
         return new Paginator($qb->getQuery(), fetchJoinCollection: false);
+    }
+
+    /**
+     * Produits mis en avant pour l'accueil : actifs, en stock d'abord, récents d'abord,
+     * répartis à tour de rôle entre les catégories pour varier la vitrine.
+     *
+     * @return list<Product>
+     */
+    public function findFeatured(int $limit = 6): array
+    {
+        if ($limit < 1) {
+            return [];
+        }
+
+        /** @var list<Product> $candidates */
+        $candidates = $this->createQueryBuilder('p')
+            ->addSelect('c')
+            ->join('p.category', 'c')
+            ->andWhere('p.isActive = true')
+            ->addSelect('CASE WHEN p.stock > 0 THEN 0 ELSE 1 END AS HIDDEN outOfStock')
+            ->orderBy('outOfStock', 'ASC')
+            ->addOrderBy('p.createdAt', 'DESC')
+            ->addOrderBy('p.id', 'DESC')
+            ->setMaxResults(200)
+            ->getQuery()
+            ->getResult();
+
+        // Répartition à tour de rôle : un produit par catégorie à chaque passe.
+        $parCategorie = [];
+        foreach ($candidates as $product) {
+            $parCategorie[$product->getCategory()?->getId() ?? 0][] = $product;
+        }
+
+        $retenus = [];
+        while (\count($retenus) < $limit && [] !== $parCategorie) {
+            foreach ($parCategorie as $categorieId => $produits) {
+                $retenus[] = array_shift($produits);
+                if ([] === $produits) {
+                    unset($parCategorie[$categorieId]);
+                } else {
+                    $parCategorie[$categorieId] = $produits;
+                }
+                if (\count($retenus) >= $limit) {
+                    break;
+                }
+            }
+        }
+
+        return $retenus;
     }
 
     /**

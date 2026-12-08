@@ -15,12 +15,31 @@ final class CatalogueTest extends WebTestCase
     use Factories;
     use ResetDatabase;
 
-    public function testLaRacineRedirigeVersLeCatalogue(): void
+    public function testLaRacineAfficheLaPageDAccueil(): void
     {
         $client = static::createClient();
-        $client->request('GET', '/');
+        $categorie = CategoryFactory::createOne(['name' => 'Clarinettes', 'slug' => 'clarinettes']);
+        ProductFactory::createOne(['category' => $categorie, 'name' => 'Clarinette en la', 'stock' => 3]);
+        ProductFactory::createOne(['category' => $categorie, 'name' => 'Clarinette retirée', 'stock' => 3, 'isActive' => false]);
 
-        self::assertResponseRedirects('/catalogue', 302, '/ doit rediriger vers /catalogue.');
+        $crawler = $client->request('GET', '/');
+
+        self::assertResponseIsSuccessful();
+        self::assertGreaterThan(0, $crawler->filter('main a[href="/catalogue"]')->count(), "L'accueil doit contenir un lien vers /catalogue.");
+        self::assertGreaterThan(0, $crawler->filter('main a[href="/catalogue/clarinettes"]')->count(), "L'accueil doit lister les catégories.");
+        self::assertSelectorTextContains('main', 'Clarinette en la');
+        self::assertSelectorTextNotContains('main', 'Clarinette retirée');
+    }
+
+    public function testLAccueilLimiteLesInstrumentsALaUne(): void
+    {
+        $client = static::createClient();
+        ProductFactory::createMany(10, ['category' => CategoryFactory::createOne()]);
+
+        $crawler = $client->request('GET', '/');
+
+        self::assertResponseIsSuccessful();
+        self::assertSame(6, $this->compterProduits($crawler), "L'accueil affiche 6 instruments à la une au plus.");
     }
 
     public function testLeCatalogueAfficheAuPlusDouzeProduits(): void

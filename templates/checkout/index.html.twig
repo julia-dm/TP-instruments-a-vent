@@ -5,50 +5,66 @@
 {% block body %}
     <h1>Valider ma commande</h1>
 
-    <h2>Récapitulatif</h2>
-    <table class="cart-table">
-        <thead>
-            <tr>
-                <th scope="col">Produit</th>
-                <th scope="col">Prix</th>
-                <th scope="col">Quantité</th>
-                <th scope="col">Sous-total</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for line in cart.lines %}
-                <tr>
-                    <td>{{ line.product.name }}</td>
-                    <td>{{ line.unitPriceInCents|price }}</td>
-                    <td>{{ line.quantity }}</td>
-                    <td>{{ line.subtotalInCents|price }}</td>
-                </tr>
-            {% endfor %}
-        </tbody>
-        <tfoot>
-            <tr>
-                <th scope="row" colspan="3">Livraison</th>
-                <td>Livraison gratuite</td>
-            </tr>
-            <tr>
-                <th scope="row" colspan="3">Total TTC ({{ cart.itemCount }} article{{ cart.itemCount > 1 ? 's' : '' }})</th>
-                <td class="price">{{ cart.totalInCents|price }}</td>
-            </tr>
-        </tfoot>
-    </table>
-    <p><a href="{{ path('app_cart') }}">Modifier mon panier</a></p>
+    <div class="checkout-layout">
+        <div class="checkout-main">
+            <h2 class="checkout-heading">Adresse de livraison</h2>
+            {{ form_start(form, {attr: {class: 'auth-form checkout-form', novalidate: 'novalidate'}}) }}
+                {{ form_errors(form) }}
 
-    <h2>Adresse de livraison</h2>
-    {{ form_start(form, {attr: {class: 'auth-form', novalidate: 'novalidate'}}) }}
-        {{ form_errors(form) }}
-        {{ form_row(form.address.fullName) }}
-        {{ form_row(form.address.line1) }}
-        {{ form_row(form.address.line2) }}
-        {{ form_row(form.address.postalCode) }}
-        {{ form_row(form.address.city) }}
-        {{ form_row(form.address.country) }}
-        {{ form_widget(form.cartFingerprint) }}
-        {{ form_errors(form.cartFingerprint) }}
-        <button type="submit" data-turbo-submits-with="Validation en cours…">Valider la commande</button>
-    {{ form_end(form) }}
+                <fieldset class="form-group">
+                    <legend>Destinataire</legend>
+                    {{ form_row(form.address.fullName, {help: 'Nom et prénom de la personne qui réceptionnera le colis.'}) }}
+                </fieldset>
+
+                <fieldset class="form-group">
+                    <legend>Adresse</legend>
+                    {{ form_row(form.address.line1) }}
+                    {{ form_row(form.address.line2, {help: 'Bâtiment, étage, boîte aux lettres… (facultatif)'}) }}
+                    <div class="form-pair">
+                        {{ form_row(form.address.postalCode) }}
+                        {{ form_row(form.address.city) }}
+                    </div>
+                    {{ form_row(form.address.country, {help: 'Livraison en France, Belgique, Luxembourg et Suisse.'}) }}
+                </fieldset>
+
+                {{ form_widget(form.cartFingerprint) }}
+                {{ form_errors(form.cartFingerprint) }}
+                <button type="submit" class="btn btn-primary" data-turbo-submits-with="Validation en cours…">Valider la commande</button>
+            {{ form_end(form) }}
+        </div>
+
+        <aside class="checkout-summary" aria-labelledby="checkout-summary-title">
+            <h2 id="checkout-summary-title">Récapitulatif</h2>
+            <table class="cart-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Produit</th>
+                        <th scope="col">Qté</th>
+                        <th scope="col">Sous-total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for line in cart.lines %}
+                        <tr>
+                            <td>{{ line.product.name }}<span class="muted checkout-unit">{{ line.unitPriceInCents|price }} l'unité</span></td>
+                            <td>{{ line.quantity }}</td>
+                            <td>{{ line.subtotalInCents|price }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot>
+                    <tr>
+                        <th scope="row" colspan="2">Livraison</th>
+                        <td>Livraison gratuite</td>
+                    </tr>
+                    <tr>
+                        <th scope="row" colspan="2">Total TTC ({{ cart.itemCount }} article{{ cart.itemCount > 1 ? 's' : '' }})</th>
+                        <td class="price">{{ cart.totalInCents|price }}</td>
+                    </tr>
+                </tfoot>
+            </table>
+            <p class="checkout-note"><span class="badge in-stock">Livraison offerte</span></p>
+            <p><a href="{{ path('app_cart') }}">Modifier mon panier</a></p>
+        </aside>
+    </div>
 {% endblock %}
