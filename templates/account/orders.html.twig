@@ -23,7 +23,7 @@
                     <tr>
                         <td><a href="{{ path('app_account_order_show', {id: order.id.toRfc4122}) }}">{{ order.reference }}</a></td>
                         <td>{{ (order.placedAt ?? order.createdAt)|date('d/m/Y H:i') }}</td>
-                        <td>{{ order.status.label }}</td>
+                        <td><span class="status-badge status-{{ order.status.value }}">{{ order.status.label }}</span></td>
                         <td>{{ order.totalInCents|price }}</td>
                     </tr>
                 {% endfor %}

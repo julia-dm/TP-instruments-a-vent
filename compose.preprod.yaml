@@ -1,0 +1,197 @@
+# Stack de PRÉPRODUCTION (simulée en local, sans VPS) : Caddy (TLS) -> nginx -> php-fpm 8.5, worker et scheduler
+# Messenger, MariaDB 11.4, Mailpit. Autonome : projet distinct de la stack de dev (compose.yaml), donc ni conflit
+# de ports (8000/8080/8025/3306 côté dev ; 443/80/8026 ici) ni de volumes.
+#
+# Toute commande DOIT recevoir le fichier de variables (secrets, non versionné) :
+#   docker compose -f compose.preprod.yaml --env-file .env.preprod.local <commande>
+# Voir docs/devops/vps-preprod.md. Modèle des variables : .env.preprod.dist.
+#
+# Contrairement au dev : aucun bind mount du code (il est dans l'image `prod`), aucun phpMyAdmin, aucun port
+# de base de données publié, secrets obligatoires (`${VAR:?}` : le démarrage échoue s'ils sont absents).
+
+name: ecommerce-preprod
+
+# Chaque service ne reçoit QUE les variables dont il a besoin (pas d'env_file global : le mailer n'a aucune
+# raison de connaître le mot de passe root de la base).
+x-app-env: &app-env
+  APP_ENV: prod
+  APP_DEBUG: "0"
+  APP_SECRET: ${APP_SECRET:?générer avec openssl rand -hex 32 (voir .env.preprod.dist)}
+  DATABASE_URL: mysql://${DB_USER:?}:${DB_PASSWORD:?}@database:3306/${DB_NAME:?}?serverVersion=11.4.0-MariaDB&charset=utf8mb4
+  MESSENGER_TRANSPORT_DSN: doctrine://default?auto_setup=0
+  MAILER_DSN: smtp://mailer:1025
+  MAILER_FROM: ${MAILER_FROM:?}
+  DEFAULT_URI: ${DEFAULT_URI:?}
+  PAYMENT_GATEWAY: ${PAYMENT_GATEWAY:-}
+  PAYMENT_FAKE_ALLOWED: ${PAYMENT_FAKE_ALLOWED:-0}
+  SYMFONY_TRUSTED_HOSTS: ${SYMFONY_TRUSTED_HOSTS:?}
+  # Doit couvrir le sous-réseau du réseau `preprod` (caddy et nginx y sont) : voir `networks` plus bas.
+  SYMFONY_TRUSTED_PROXIES: ${PREPROD_SUBNET:-172.31.240.0/24}
+
+x-php: &php
+  image: ecommerce-preprod-php
+  build:
+    context: .
+    dockerfile: docker/php/Dockerfile
+    target: prod
+  environment: *app-env
+  networks: [preprod]
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  depends_on:
+    database:
+      condition: service_healthy
+
+services:
+  # Seul service publié sur l'hôte (127.0.0.1 par défaut) : TLS interne + HSTS court.
+  proxy:
+    image: caddy:2.10-alpine
+    restart: unless-stopped
+    ports:
+      - "${PREPROD_BIND_ADDRESS:-127.0.0.1}:${PREPROD_HTTPS_PORT:-443}:443"
+      - "${PREPROD_BIND_ADDRESS:-127.0.0.1}:${PREPROD_HTTP_PORT:-80}:80"
+    volumes:
+      - ./docker/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data     # autorité de certification interne : à conserver pour garder le même certificat racine
+      - caddy_config:/config
+    networks: [preprod]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: [no-new-privileges:true]
+    depends_on:
+      nginx:
+        condition: service_healthy
+
+  # nginx sans privilèges (8080), non publié. Embarque public/ ; uploads et miniatures viennent des volumes de php.
+  nginx:
+    image: ecommerce-preprod-web
+    build:
+      context: .
+      dockerfile: docker/php/Dockerfile
+      target: web
+    restart: unless-stopped
+    volumes:
+      - uploads:/var/www/html/public/uploads/products:ro
+      - media_cache:/var/www/html/public/media/cache:ro
+    networks: [preprod]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "--header", "Host: souffle-anche.localhost", "http://127.0.0.1:8080/healthz"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+    depends_on:
+      - php   # php démarre d'abord : c'est lui qui initialise les volumes d'uploads avec les photos de démo
+
+  php:
+    <<: *php
+    restart: unless-stopped
+    volumes:
+      # Initialisés au premier démarrage avec le contenu de l'image (photos de démo), inscriptibles par `app` uniquement
+      - uploads:/var/www/html/public/uploads/products
+      - media_cache:/var/www/html/public/media/cache
+
+  worker:
+    <<: *php
+    restart: unless-stopped
+    command: ["php", "bin/console", "messenger:consume", "async", "--time-limit=3600", "--memory-limit=128M"]
+    depends_on:
+      database:
+        condition: service_healthy
+      mailer:
+        condition: service_started
+
+  scheduler:
+    <<: *php
+    restart: unless-stopped
+    command: ["php", "bin/console", "messenger:consume", "scheduler_default", "--time-limit=3600"]
+
+  database:
+    image: mariadb:11.4
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: ${DB_NAME:?}
+      MARIADB_USER: ${DB_USER:?}
+      MARIADB_PASSWORD: ${DB_PASSWORD:?}
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?}
+    volumes:
+      - database_data:/var/lib/mysql
+    networks: [preprod]
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+
+  # Capture des e-mails (aucun e-mail ne sort). Interface sur 127.0.0.1 uniquement, protégée par mot de passe.
+  mailer:
+    image: axllent/mailpit:v1.34
+    restart: unless-stopped
+    environment:
+      MP_UI_AUTH: ${MAILPIT_UI_AUTH:?format utilisateur:mot_de_passe}
+    ports:
+      - "${PREPROD_BIND_ADDRESS:-127.0.0.1}:${PREPROD_MAILPIT_PORT:-8026}:8025"
+    networks: [preprod]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  # --- Tâches ponctuelles (profil `tools`/`demo` : jamais démarrées par `up`) ---------------------------------
+
+  # Migrations : docker compose ... run --rm migrate
+  migrate:
+    <<: *php
+    profiles: [tools]
+    command: ["php", "bin/console", "doctrine:migrations:migrate", "-n", "--allow-no-migration"]
+
+  # Données de démo : docker compose ... run --rm seed
+  # RÉSERVÉ À LA PRÉPRODUCTION DE DÉMO : `doctrine:fixtures:load` VIDE toutes les tables avant de les remplir.
+  # Image dédiée (cible `seed` : code + fixtures/Foundry, APP_ENV=dev) ; elle ne sert jamais le trafic.
+  seed:
+    profiles: [demo]
+    image: ecommerce-preprod-seed
+    build:
+      context: .
+      dockerfile: docker/php/Dockerfile
+      target: seed
+    environment:
+      <<: *app-env
+      APP_ENV: dev
+      DEMO_ADMIN_PASSWORD: ${DEMO_ADMIN_PASSWORD:-}
+      DEMO_CLIENT_PASSWORD: ${DEMO_CLIENT_PASSWORD:-}
+    command: ["php", "-d", "memory_limit=512M", "bin/console", "doctrine:fixtures:load", "-n"]
+    networks: [preprod]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    depends_on:
+      database:
+        condition: service_healthy
+
+networks:
+  preprod:
+    ipam:
+      config:
+        # Sous-réseau FIXE : il alimente SYMFONY_TRUSTED_PROXIES (en-têtes X-Forwarded-* de Caddy).
+        # À changer ensemble (PREPROD_SUBNET) s'il entre en conflit avec un réseau existant.
+        - subnet: ${PREPROD_SUBNET:-172.31.240.0/24}
+
+volumes:
+  database_data:
+  uploads:
+  media_cache:
+  caddy_data:
+  caddy_config:

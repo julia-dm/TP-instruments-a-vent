@@ -1,0 +1,95 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Instruments à vent{% endblock %}
+
+{% block main_class %}main-full{% endblock %}
+
+{% block body %}
+    {# 1. Hero éditorial #}
+    <section class="hero" aria-labelledby="hero-titre">
+        <div class="hero-inner">
+            <div class="hero-text">
+                <p class="eyebrow">Instruments à vent · Les bois</p>
+                <h1 id="hero-titre">L'art du souffle, la précision du geste</h1>
+                <p class="hero-lead">Flûtes, clarinettes, hautbois, bassons et saxophones, choisis pour la justesse de leur facture et la noblesse de leurs matériaux.</p>
+                <div class="hero-actions">
+                    <a class="btn btn-primary" href="{{ path('app_catalogue') }}">Découvrir le catalogue</a>
+                </div>
+            </div>
+            <figure class="hero-figure">
+                <img src="{{ asset('images/home/hero.jpg') }}" alt="" width="2000" height="1100" fetchpriority="high">
+            </figure>
+        </div>
+    </section>
+
+    {# 2. Catégories #}
+    {% if categories %}
+        <section class="home-section" aria-labelledby="categories-titre">
+            <div class="container reveal">
+                <header class="section-head">
+                    <p class="eyebrow">La famille des bois</p>
+                    <h2 id="categories-titre">Explorer par instrument</h2>
+                </header>
+                <div class="category-grid">
+                    {% for category in categories %}
+                        <a class="category-tile" href="{{ path('app_catalogue_category', {slug: category.slug}) }}">
+                            <span class="eyebrow">{{ '%02d'|format(loop.index) }}</span>
+                            <span>
+                                <span class="category-name">{{ category.name }}</span>
+                                <span class="category-more">Découvrir &rarr;</span>
+                            </span>
+                        </a>
+                    {% endfor %}
+                </div>
+            </div>
+        </section>
+    {% endif %}
+
+    {# 3. Instruments à la une #}
+    {% if featured %}
+        <section class="home-section" aria-labelledby="une-titre">
+            <div class="container reveal">
+                <header class="section-head">
+                    <p class="eyebrow">Sélection</p>
+                    <h2 id="une-titre">Instruments à la une</h2>
+                </header>
+                <div class="grid">
+                    {% for product in featured %}
+                        {% include 'catalogue/_card.html.twig' %}
+                    {% endfor %}
+                </div>
+                <p class="section-foot">
+                    <a class="btn btn-secondary" href="{{ path('app_catalogue') }}">Voir tous les instruments</a>
+                </p>
+            </div>
+        </section>
+    {% endif %}
+
+    {# 4. Savoir-faire #}
+    <section class="home-section" aria-labelledby="atelier-titre">
+        <div class="container craft reveal">
+            <figure class="craft-figure">
+                <img src="{{ asset('images/home/atelier.jpg') }}" alt="" width="1400" height="1050" loading="lazy">
+            </figure>
+            <div class="craft-text">
+                <p class="eyebrow">Savoir-faire</p>
+                <h2 id="atelier-titre">Le soin de l'atelier, jusque dans le détail</h2>
+                <p>Un instrument à vent se juge à son timbre, à sa justesse et à la souplesse de sa mécanique. Chaque référence de notre sélection est pensée pour ces exigences.</p>
+                <ul class="craft-points">
+                    <li>
+                        <strong>Acoustique de précision</strong>
+                        <span>Perce, profil et tracé des trous étudiés pour une justesse régulière sur toute l'étendue.</span>
+                    </li>
+                    <li>
+                        <strong>Matériaux nobles</strong>
+                        <span>Grenadille, érable, argent massif et laiton, choisis pour leur résonance et leur durabilité.</span>
+                    </li>
+                    <li>
+                        <strong>Réglage en atelier</strong>
+                        <span>Mécanique, tampons et ouverture : le réglage fin qui distingue un instrument prêt à jouer.</span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </section>
+{% endblock %}

@@ -5,7 +5,7 @@
 {% block body %}
     <div class="fake-gateway">
         <p class="fake-gateway-banner" role="note">
-            Passerelle de paiement simulée<br>
+            <strong>Paiement simulé — boutique de démonstration</strong><br>
             Environnement de démonstration — aucun paiement réel, aucune donnée bancaire n'est demandée.
         </p>
 
@@ -24,11 +24,11 @@
         <div class="fake-gateway-actions">
             <form method="post" action="{{ path('app_fake_payment_success', {id: order.id.toRfc4122}) }}">
                 <input type="hidden" name="_token" data-controller="csrf-protection" value="{{ csrf_token('fake-payment') }}">
-                <button type="submit">Simuler un succès</button>
+                <button type="submit" class="btn btn-success">Simuler un succès</button>
             </form>
             <form method="post" action="{{ path('app_fake_payment_failure', {id: order.id.toRfc4122}) }}">
                 <input type="hidden" name="_token" data-controller="csrf-protection" value="{{ csrf_token('fake-payment') }}">
-                <button type="submit">Simuler un échec (fonds insuffisants)</button>
+                <button type="submit" class="btn btn-secondary">Simuler un échec (fonds insuffisants)</button>
             </form>
             <form method="post" action="{{ path('app_fake_payment_abandon', {id: order.id.toRfc4122}) }}">
                 <input type="hidden" name="_token" data-controller="csrf-protection" value="{{ csrf_token('fake-payment') }}">

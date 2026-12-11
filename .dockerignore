@@ -1,0 +1,53 @@
+# Contexte de build Docker : n'envoyer au démon que le nécessaire, et jamais de secret ni de donnée locale.
+
+# Dépôt, IDE, agents
+.git
+.gitignore
+.gitattributes
+.idea
+.DS_Store
+.claude
+documentation-dev
+docs
+*.md
+
+# Secrets et environnement local (jamais dans une image)
+.env.local
+.env.local.php
+.env.*.local
+.env.preprod.dist
+
+# Générés localement (recréés dans l'image)
+var
+vendor
+node_modules
+*.cache
+.phpunit.cache
+.php-cs-fixer.cache
+public/assets
+public/bundles
+public/media
+assets/vendor
+config/secrets/*/*.decrypt.private.php
+
+# Tests et outillage qualité (hors image de production ; l'image `seed` n'en a pas besoin)
+tests
+phpunit.xml
+phpunit.dist.xml
+phpstan.dist.neon
+.php-cs-fixer.dist.php
+
+# Docker et CI : pas dans l'image (le Dockerfile et les confs sont référencés par le contexte, voir « !docker »)
+compose.yaml
+compose.*.yaml
+.github
+
+# Images de démo : les 36 photos de public/uploads/products/ DOIVENT rester dans l'image
+# (les fixtures ne copient aucun fichier : elles ne stockent que le nom, et l'image de production
+# initialise le volume d'uploads avec ces photos au premier démarrage).
+# Les téléversements locaux d'autres types sont exclus.
+public/uploads/*
+!public/uploads/products
+public/uploads/products/*
+!public/uploads/products/.gitkeep
+!public/uploads/products/*.jpg

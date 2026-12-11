@@ -144,6 +144,21 @@ final class PanierComposantsTest extends WebTestCase
         self::assertSame([$id => 2], $this->sessionPanier($client));
     }
 
+    public function testIncrementPlafonneADixEtDecrementResteLibre(): void
+    {
+        $client = static::createClient();
+        $p = $this->produit(stock: 50);
+        $id = $p->getId()->toRfc4122();
+        $this->ajouter($client, $p, 10);
+
+        $panier = $this->createLiveComponent('CartLiveComponent', [], client: $client);
+        $panier->call('increment', ['productId' => $id]);
+        self::assertSame([$id => 10], $this->sessionPanier($client), 'Plafonné à 10 par ligne.');
+
+        $panier->call('decrement', ['productId' => $id]);
+        self::assertSame([$id => 9], $this->sessionPanier($client), 'La diminution n\'est jamais bloquée.');
+    }
+
     public function testRemoveEtClear(): void
     {
         $client = static::createClient();

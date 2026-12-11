@@ -1,0 +1,3 @@
+# Faux positifs de gitleaks (empreintes « commit:fichier:règle:ligne »), à justifier une par une.
+# Secret de test factice (0123456789abcdef × 4) dans le test du garde-fou APP_SECRET, commit de l'étape 13.
+62065e3166739674a6933ab6e1de9cfdd7ff4f55:tests/Unit/AppSecretGuardSubscriberTest.php:generic-api-key:22

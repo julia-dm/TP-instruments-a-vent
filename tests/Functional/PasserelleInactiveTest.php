@@ -47,7 +47,7 @@ final class PasserelleInactiveTest extends WebTestCase
         $client = $this->creerClient();
         $client->disableReboot();
         // Simule une passerelle active « stripe » : seule la fausse banque est concernée (le reste du paiement n'est pas touché).
-        static::getContainer()->set(FakePaymentGateway::class, new FakePaymentGateway(static::getContainer()->get(UrlGeneratorInterface::class), 'stripe'));
+        static::getContainer()->set(FakePaymentGateway::class, new FakePaymentGateway(static::getContainer()->get(UrlGeneratorInterface::class), 'stripe', true));
         $moi = UserFactory::createOne(['email' => 'jean@exemple.test', 'plainPassword' => 'secret-123']);
         $order = $this->commande([[$this->produit(), 1]], ['checkout'], $moi);
         $this->seConnecter($client, 'jean@exemple.test', 'secret-123');

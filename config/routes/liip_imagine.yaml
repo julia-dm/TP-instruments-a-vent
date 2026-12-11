@@ -7,5 +7,5 @@ liip_imagine_filter:
     methods:
         - GET
     requirements:
-        filter: '[A-z0-9_-]*'
+        filter: '[A-Za-z0-9_-]+'
         path: .+

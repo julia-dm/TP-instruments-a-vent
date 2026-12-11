@@ -16,8 +16,15 @@ services:
 
     # makes classes in src/ available to be used as services
     # this creates a service per class whose id is the fully-qualified class name
+    # Les données de démo (DataFixtures, Factory, Story) dépendent de packages --dev (Foundry, fixtures) :
+    # elles sont exclues ici et réinscrites en dev/test seulement (blocs when@dev / when@test plus bas).
     App\:
         resource: '../src/'
+        exclude:
+            - '../src/Kernel.php'
+            - '../src/DataFixtures/'
+            - '../src/Factory/'
+            - '../src/Story/'
 
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones
@@ -27,3 +34,23 @@ services:
         autoconfigure: false # sinon l'alias se retrouve lui-même dans le locator (tag app.payment_gateway)
         factory: ['@App\Payment\PaymentGatewayLocator', 'get']
         arguments: ['%env(PAYMENT_GATEWAY)%']
+
+when@prod:
+    parameters:
+        # Repli fermé de framework.trusted_hosts quand SYMFONY_TRUSTED_HOSTS n'est pas défini : aucun hôte accepté.
+        app.trusted_hosts_fallback: '^$'
+
+when@dev: &donnees_de_demo
+    services:
+        _defaults:
+            autowire: true
+            autoconfigure: true
+
+        App\DataFixtures\:
+            resource: '../src/DataFixtures/'
+        App\Factory\:
+            resource: '../src/Factory/'
+        App\Story\:
+            resource: '../src/Story/'
+
+when@test: *donnees_de_demo

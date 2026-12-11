@@ -22,6 +22,7 @@ x-php-common: &php-common
   build:
     context: .
     dockerfile: docker/php/Dockerfile
+    target: dev   # cible `dev` du Dockerfile multi-étapes (la cible `prod` sert à compose.preprod.yaml)
     args:
       UID: ${DOCKER_UID:-1000}
       GID: ${DOCKER_GID:-1000}
@@ -62,6 +63,18 @@ services:
         condition: service_healthy
       mailer:
         condition: service_started
+
+  # Tâches récurrentes Symfony Scheduler (expiration des commandes impayées, purge des messages en échec).
+  # OPTIONNEL en dev : désactivé par défaut (profil) car il annulerait de lui-même les commandes `pending_payment`
+  # de démo de plus de 24 h. Activer : `docker compose --profile scheduler up -d scheduler`.
+  scheduler:
+    <<: *php-common
+    profiles: [scheduler]
+    command: ["php", "bin/console", "messenger:consume", "scheduler_default", "--time-limit=3600", "-vv"]
+    restart: unless-stopped
+    depends_on:
+      database:
+        condition: service_healthy
 
   database:
     image: mariadb:11.4

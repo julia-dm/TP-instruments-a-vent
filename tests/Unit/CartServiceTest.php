@@ -90,6 +90,14 @@ final class CartServiceTest extends TestCase
         self::assertSame(3, $r->quantity);
     }
 
+    public function testAjoutRenvoieLeNombreDUnitesReellementAjoutees(): void
+    {
+        $p = $this->produit(stock: 100);
+        self::assertSame(8, $this->cart->add($this->id($p), 8)->added);
+        self::assertSame(2, $this->cart->add($this->id($p), 5)->added, 'Plafonné à 10 : 2 unités ajoutées.');
+        self::assertSame(0, $this->cart->add($this->id($p), 1)->added, 'Ligne déjà au maximum.');
+    }
+
     public function testPlafonnementADix(): void
     {
         $p = $this->produit(stock: 100);

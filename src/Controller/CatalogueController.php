@@ -7,10 +7,10 @@ namespace App\Controller;
 use App\Dto\CatalogueQuery;
 use App\Entity\Category;
 use App\Entity\Product;
+use App\Repository\CategoryRepository;
 use App\Repository\ProductRepository;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapQueryString;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -18,14 +18,21 @@ use Symfony\Component\Routing\Attribute\Route;
 
 final class CatalogueController extends AbstractController
 {
-    public function __construct(private readonly ProductRepository $products)
-    {
+    private const FEATURED_COUNT = 6;
+
+    public function __construct(
+        private readonly ProductRepository $products,
+        private readonly CategoryRepository $categories,
+    ) {
     }
 
     #[Route('/', name: 'app_home', methods: ['GET'])]
-    public function home(): RedirectResponse
+    public function home(): Response
     {
-        return $this->redirectToRoute('app_catalogue');
+        return $this->render('home/index.html.twig', [
+            'categories' => $this->categories->findAllOrdered(),
+            'featured' => $this->products->findFeatured(self::FEATURED_COUNT),
+        ]);
     }
 
     #[Route('/catalogue', name: 'app_catalogue', methods: ['GET'])]
@@ -54,7 +61,7 @@ final class CatalogueController extends AbstractController
 
     private function listing(CatalogueQuery $query, ?Category $category): Response
     {
-        $paginator = $this->products->findActivePaginated($query->page, $category);
+        $paginator = $this->products->findActivePaginated($query->page, $category, ProductRepository::PER_PAGE, $query);
         $pages = max(1, (int) ceil(\count($paginator) / ProductRepository::PER_PAGE));
 
         if ($query->page > $pages) {
@@ -64,6 +71,8 @@ final class CatalogueController extends AbstractController
         return $this->render('catalogue/index.html.twig', [
             'products' => $paginator,
             'category' => $category,
+            'categories' => $this->categories->findAllOrdered(),
+            'query' => $query,
             'page' => $query->page,
             'pages' => $pages,
         ]);

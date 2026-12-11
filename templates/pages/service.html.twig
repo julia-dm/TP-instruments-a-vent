@@ -1,0 +1,89 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Service{% endblock %}
+
+{% block main_class %}main-full{% endblock %}
+
+{% block body %}
+    <header class="page-hero">
+        <div class="container">
+            <p class="eyebrow">Service</p>
+            <h1>L'entretien et le réglage de votre instrument</h1>
+            <p class="page-lead">Un instrument à vent demande des soins réguliers pour conserver sa justesse et sa facilité d'émission. Voici les prestations que propose notre atelier.</p>
+            <p class="page-note">Site de démonstration : les prestations, délais et coordonnées présentés ici sont fictifs.</p>
+        </div>
+    </header>
+
+    <section class="page-section" aria-labelledby="prestations-titre">
+        <div class="container reveal">
+            <header class="section-head">
+                <p class="eyebrow">Prestations</p>
+                <h2 id="prestations-titre">Ce que nous faisons pour vos bois</h2>
+            </header>
+            <ul class="service-list">
+                <li class="service-card">
+                    <h3>Entretien</h3>
+                    <p>Nettoyage du corps et du clétage, huilage de la grenadille, contrôle de l'état des tampons et des liéges.</p>
+                    <p class="service-delay"><strong>Délai indicatif :</strong> 3 à 5 jours ouvrés</p>
+                </li>
+                <li class="service-card">
+                    <h3>Réglage</h3>
+                    <p>Ajustement de la mécanique, de l'ouverture des clés et de l'étanchéité pour retrouver une émission régulière.</p>
+                    <p class="service-delay"><strong>Délai indicatif :</strong> 5 à 8 jours ouvrés</p>
+                </li>
+                <li class="service-card">
+                    <h3>Remplacement des tampons</h3>
+                    <p>Changement des tampons usés (re-padding) et nouvelle mise au point pour rétablir la fermeture de chaque clé.</p>
+                    <p class="service-delay"><strong>Délai indicatif :</strong> 2 à 3 semaines</p>
+                </li>
+                <li class="service-card">
+                    <h3>Révision complète</h3>
+                    <p>Démontage, nettoyage en profondeur, remplacement des pièces d'usure, remontage et réglage fin de l'ensemble.</p>
+                    <p class="service-delay"><strong>Délai indicatif :</strong> sur devis</p>
+                </li>
+            </ul>
+            <p class="service-notice">Les délais sont indicatifs et varient selon la charge de l'atelier et l'état de l'instrument. Chaque intervention fait l'objet d'un devis préalable.</p>
+        </div>
+    </section>
+
+    <section class="page-section" aria-labelledby="livraison-titre">
+        <div class="container reveal">
+            <header class="section-head">
+                <p class="eyebrow">Livraison et garantie</p>
+                <h2 id="livraison-titre">En quelques mots</h2>
+            </header>
+            <div class="info-grid">
+                <div class="info-card">
+                    <h3>Livraison gratuite</h3>
+                    <p>Livraison offerte en France, Belgique, Luxembourg et Suisse.</p>
+                </div>
+                <div class="info-card">
+                    <h3>Prix TTC</h3>
+                    <p>Tous les prix affichés s'entendent toutes taxes comprises.</p>
+                </div>
+                <div class="info-card">
+                    <h3>Garantie</h3>
+                    <p>Les instruments neufs sont couverts selon la garantie légale de conformité.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="page-section" aria-labelledby="contact-titre">
+        <div class="container reveal">
+            <div class="info-grid">
+                <div class="info-card">
+                    <h2 id="contact-titre" class="section-title">Contact</h2>
+                    <p>Une question sur une prestation ou un devis ?</p>
+                    <p><a href="mailto:atelier@instruments.test">atelier@instruments.test</a></p>
+                    <p class="muted">Adresse fictive de démonstration : aucun message n'est réellement traité.</p>
+                </div>
+                <div class="cta-band">
+                    <h2>Trouvez votre instrument</h2>
+                    <p>Parcourez notre sélection de flûtes, clarinettes, hautbois, bassons et saxophones.</p>
+                    <a class="btn btn-primary" href="{{ path('app_catalogue') }}">Voir le catalogue</a>
+                </div>
+            </div>
+        </div>
+    </section>
+{% endblock %}

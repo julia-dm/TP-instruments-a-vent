@@ -3,14 +3,91 @@
 {% block title %}{{ category ? category.name : 'Catalogue' }}{% endblock %}
 
 {% block body %}
+    {% set route = category ? 'app_catalogue_category' : 'app_catalogue' %}
+    {% set base = category ? {slug: category.slug} : {} %}
+    {% set filters = query.toQueryParams %}
+    {% set active = query.hasActiveFilters %}
+    {% set total = products|length %}
+
     <h1>{{ category ? category.name : 'Tous nos instruments à vent' }}</h1>
     {% if category and category.description %}
         <p class="lead">{{ category.description }}</p>
     {% endif %}
 
-    {% if products|length == 0 %}
-        <p>Aucun instrument disponible pour le moment.</p>
+    <section class="catalogue-filters" aria-label="Filtres du catalogue">
+        <input type="checkbox" id="filters-toggle" class="filters-toggle-input"{{ active ? ' checked' }}>
+        <label for="filters-toggle" class="filters-toggle">Filtrer et trier{% if active %} ({{ filters|length }}){% endif %}</label>
+
+        <div class="filters-panel">
+            <nav class="category-pills" aria-label="Catégories">
+                <a href="{{ path('app_catalogue', filters) }}" class="pill{{ category ? '' : ' is-active' }}"{% if not category %} aria-current="page"{% endif %}>Toutes</a>
+                {% for cat in categories %}
+                    <a href="{{ path('app_catalogue_category', filters|merge({slug: cat.slug})) }}" class="pill{{ category and category.id == cat.id ? ' is-active' : '' }}"{% if category and category.id == cat.id %} aria-current="page"{% endif %}>{{ cat.name }}</a>
+                {% endfor %}
+            </nav>
+
+            {% if query.hasInvertedPriceRange %}
+                <p class="form-error filters-error" role="alert">Le prix minimum est supérieur au prix maximum.</p>
+            {% endif %}
+            <form method="get" action="{{ path(route, base) }}" class="filters-form">
+                <div class="filter-field">
+                    <label for="filtre-prix-min">Prix minimum (€)</label>
+                    <input type="number" id="filtre-prix-min" name="prix_min" min="0" max="{{ constant('App\\Dto\\CatalogueQuery::MAX_PRICE_IN_EUROS') }}" step="1" inputmode="numeric" value="{{ query.minPriceInEuros }}" placeholder="0">
+                </div>
+                <div class="filter-field">
+                    <label for="filtre-prix-max">Prix maximum (€)</label>
+                    <input type="number" id="filtre-prix-max" name="prix_max" min="0" max="{{ constant('App\\Dto\\CatalogueQuery::MAX_PRICE_IN_EUROS') }}" step="1" inputmode="numeric" value="{{ query.maxPriceInEuros }}" placeholder="{{ constant('App\\Dto\\CatalogueQuery::MAX_PRICE_IN_EUROS') }}">
+                </div>
+                <div class="filter-field">
+                    <label for="filtre-tri">Trier par</label>
+                    <select id="filtre-tri" name="tri">
+                        {% for value, label in constant('App\\Dto\\CatalogueQuery::SORTS') %}
+                            <option value="{{ value }}"{{ query.sort == value ? ' selected' }}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="filter-field filter-check">
+                    <input type="checkbox" id="filtre-dispo" name="dispo" value="1"{{ query.inStockOnly ? ' checked' }}>
+                    <label for="filtre-dispo">En stock uniquement</label>
+                </div>
+                <div class="filter-actions">
+                    <button type="submit" class="btn btn-primary">Filtrer</button>
+                    {% if active %}
+                        <a href="{{ path(route, base) }}" class="btn btn-secondary">Réinitialiser les filtres</a>
+                    {% endif %}
+                </div>
+            </form>
+        </div>
+
+        {% if active %}
+            <ul class="active-filters" aria-label="Filtres actifs">
+                {% if query.minPriceInEuros is not null %}
+                    <li><a class="chip" href="{{ path(route, base|merge(filters|filter((v, k) => k != 'prix_min'))) }}" aria-label="Retirer le filtre : prix minimum {{ query.minPriceInEuros }} €">Dès {{ query.minPriceInEuros }} € <span aria-hidden="true">&times;</span></a></li>
+                {% endif %}
+                {% if query.maxPriceInEuros is not null %}
+                    <li><a class="chip" href="{{ path(route, base|merge(filters|filter((v, k) => k != 'prix_max'))) }}" aria-label="Retirer le filtre : prix maximum {{ query.maxPriceInEuros }} €">Jusqu'à {{ query.maxPriceInEuros }} € <span aria-hidden="true">&times;</span></a></li>
+                {% endif %}
+                {% if query.inStockOnly %}
+                    <li><a class="chip" href="{{ path(route, base|merge(filters|filter((v, k) => k != 'dispo'))) }}" aria-label="Retirer le filtre : en stock uniquement">En stock <span aria-hidden="true">&times;</span></a></li>
+                {% endif %}
+                {% if query.sort != constant('App\\Dto\\CatalogueQuery::SORT_RELEVANCE') %}
+                    <li><a class="chip" href="{{ path(route, base|merge(filters|filter((v, k) => k != 'tri'))) }}" aria-label="Retirer le tri : {{ constant('App\\Dto\\CatalogueQuery::SORTS')[query.sort] }}">Tri : {{ constant('App\\Dto\\CatalogueQuery::SORTS')[query.sort]|lower }} <span aria-hidden="true">&times;</span></a></li>
+                {% endif %}
+            </ul>
+        {% endif %}
+    </section>
+
+    {% if total == 0 %}
+        {% if active %}
+            <div class="empty-state">
+                <p>Aucun instrument ne correspond à ces critères.</p>
+                <a href="{{ path(route, base) }}" class="btn btn-primary">Réinitialiser les filtres</a>
+            </div>
+        {% else %}
+            <p>Aucun instrument disponible pour le moment.</p>
+        {% endif %}
     {% else %}
+        <p class="results-count" role="status">{{ total }} instrument{{ total > 1 ? 's' : '' }}</p>
         <div class="grid">
             {% for product in products %}
                 {% include 'catalogue/_card.html.twig' %}
@@ -19,15 +96,13 @@
     {% endif %}
 
     {% if pages > 1 %}
-        {% set route = category ? 'app_catalogue_category' : 'app_catalogue' %}
-        {% set params = category ? {slug: category.slug} : {} %}
         <nav class="pagination" aria-label="Pagination">
             {% if page > 1 %}
-                <a href="{{ path(route, params|merge({page: page - 1})) }}" rel="prev">&laquo; Précédent</a>
+                <a href="{{ path(route, base|merge(filters)|merge({page: page - 1})) }}" rel="prev">&laquo; Précédent</a>
             {% endif %}
             <span>Page {{ page }} sur {{ pages }}</span>
             {% if page < pages %}
-                <a href="{{ path(route, params|merge({page: page + 1})) }}" rel="next">Suivant &raquo;</a>
+                <a href="{{ path(route, base|merge(filters)|merge({page: page + 1})) }}" rel="next">Suivant &raquo;</a>
             {% endif %}
         </nav>
     {% endif %}

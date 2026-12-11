@@ -5,11 +5,11 @@
 {% block body %}
     <h1>Commande {{ order.reference }}</h1>
     <p>
-        Statut : <strong>{{ order.status.label }}</strong><br>
+        Statut : <strong class="status-badge status-{{ order.status.value }}">{{ order.status.label }}</strong><br>
         Passée le {{ (order.placedAt ?? order.createdAt)|date('d/m/Y à H:i') }}
     </p>
 
-    <table class="cart-table">
+    <table class="cart-table table-responsive">
         <thead>
             <tr>
                 <th scope="col">Produit</th>
@@ -67,7 +67,7 @@
         <h2>Paiement</h2>
         <form method="post" action="{{ path('app_account_order_pay', {id: order.id.toRfc4122}) }}">
             <input type="hidden" name="_token" data-controller="csrf-protection" value="{{ csrf_token('order-pay') }}">
-            <button type="submit">Payer {{ order.totalInCents|price }}</button>
+            <button type="submit" class="btn btn-primary">Payer {{ order.totalInCents|price }}</button>
         </form>
     {% endif %}
 

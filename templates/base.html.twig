@@ -4,22 +4,41 @@
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         {% if app.user %}<meta name="turbo-cache-control" content="no-cache">{% endif %}
+        {# Nonces de la Content-Security-Policy (nelmio_security) : lus par Turbo pour ses styles dynamiques. #}
+        <meta name="csp-nonce" content="{{ csp_nonce('style') }}">
+        {# Thème : ce court script inline doit rester AVANT les feuilles de style pour éviter le flash au chargement ;
+           il est autorisé par le nonce de la CSP. #}
+        <script nonce="{{ csp_nonce('script') }}">
+            (function () {
+                try {
+                    var theme = window.localStorage.getItem('theme');
+                    if (theme !== 'dark' && theme !== 'light') {
+                        theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+                    }
+                    document.documentElement.dataset.theme = theme;
+                } catch (e) {}
+            })();
+        </script>
         <title>{% block title %}Boutique{% endblock %} — Souffle &amp; Anche</title>
         <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 128 128%22><text y=%221.1em%22 font-size=%2296%22>🎷</text></svg>">
         {% block stylesheets %}{% endblock %}
         {% block javascripts %}
-            {% block importmap %}{{ importmap('app') }}{% endblock %}
+            {% block importmap %}{{ importmap('app', {nonce: csp_nonce('script')}) }}{% endblock %}
         {% endblock %}
     </head>
     <body>
         <header class="site-header">
             <div class="container header-inner">
-                <a class="brand" href="{{ path('app_catalogue') }}">Souffle &amp; Anche</a>
+                <a class="brand" href="{{ path('app_home') }}">Souffle &amp; Anche</a>
+                <input type="checkbox" id="nav-toggle" class="nav-toggle-input" aria-label="Afficher le menu">
+                <label for="nav-toggle" class="nav-toggle" aria-hidden="true"><span></span></label>
+                <div class="nav-panel">
                 <nav class="main-nav" aria-label="Navigation principale">
-                    <a href="{{ path('app_catalogue') }}">Catalogue</a>
-                    {% for cat in nav_categories() %}
-                        <a href="{{ path('app_catalogue_category', {slug: cat.slug}) }}">{{ cat.name }}</a>
-                    {% endfor %}
+                    {% set route = app.request.attributes.get('_route') %}
+                    <a href="{{ path('app_home') }}"{{ 'app_home' == route ? ' aria-current="page"' : '' }}>Accueil</a>
+                    <a href="{{ path('app_catalogue') }}"{{ route in ['app_catalogue', 'app_catalogue_category', 'app_product_show'] ? ' aria-current="page"' : '' }}>Catalogue</a>
+                    <a href="{{ path('app_maison') }}"{{ 'app_maison' == route ? ' aria-current="page"' : '' }}>La Maison</a>
+                    <a href="{{ path('app_service') }}"{{ 'app_service' == route ? ' aria-current="page"' : '' }}>Service</a>
                 </nav>
                 <nav class="main-nav account-nav" aria-label="Compte">
                     <twig:CartCounter />
@@ -27,33 +46,84 @@
                         <a href="{{ path('admin') }}">Administration</a>
                     {% endif %}
                     {% if is_granted('IS_AUTHENTICATED_FULLY') or is_granted('ROLE_USER') %}
-                        <a href="{{ path('app_account') }}">Mon compte ({{ app.user.userIdentifier }})</a>
+                        <a href="{{ path('app_account') }}" class="account-link" title="{{ app.user.userIdentifier }}">Mon compte <span class="user-email">({{ app.user.userIdentifier }})</span></a>
                         <form method="post" action="{{ path('app_logout') }}" class="logout-form">
                             <input type="hidden" name="_csrf_token" data-controller="csrf-protection" value="{{ csrf_token('logout') }}">
-                            <button type="submit" class="link-button">Déconnexion</button>
+                            <button type="submit" class="link-button logout-button">Déconnexion</button>
                         </form>
                     {% else %}
                         <a href="{{ path('app_login') }}">Connexion</a>
                         <a href="{{ path('app_register') }}">Inscription</a>
                     {% endif %}
+                    <span data-controller="theme">
+                        <button type="button" class="theme-toggle" data-theme-target="bouton" data-action="theme#basculer" aria-pressed="false" aria-label="Activer le thème sombre">
+                            <svg class="theme-icon theme-icon--moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+                            <svg class="theme-icon theme-icon--sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+                        </button>
+                    </span>
                 </nav>
+                </div>
             </div>
         </header>
 
-        <main class="container">
-            {% for type, messages in app.flashes %}
-                {% for message in messages %}
-                    <div class="flash flash-{{ type }}" role="alert">{{ message }}</div>
-                {% endfor %}
-            {% endfor %}
+        {% if fake_payment_active() %}
+            <p class="demo-banner" role="note">Paiement simulé — boutique de démonstration</p>
+        {% endif %}
+
+        <main class="{% block main_class %}container{% endblock %}">
+            {% set flashes = app.flashes %}
+            {% if flashes %}
+                <div class="container flash-zone">
+                    {% for type, messages in flashes %}
+                        {% for message in messages %}
+                            <div class="flash flash-{{ type }}" role="alert">{{ message }}</div>
+                        {% endfor %}
+                    {% endfor %}
+                </div>
+            {% endif %}
 
             {% block body %}{% endblock %}
         </main>
 
         <footer class="site-footer">
             <div class="container">
-                <p>Souffle &amp; Anche — instruments à vent pour musiciens professionnels, amateurs et passionnés.</p>
-                <p class="muted">Boutique de démonstration : aucun paiement réel n'est effectué.</p>
+                <div class="footer-columns">
+                    <div>
+                        <p class="footer-title">Souffle &amp; Anche</p>
+                        <p>Instruments à vent pour musiciens professionnels, amateurs et passionnés.</p>
+                    </div>
+                    <div>
+                        <p class="footer-title">Boutique</p>
+                        <ul>
+                            <li><a href="{{ path('app_catalogue') }}">Catalogue</a></li>
+                            {% for cat in nav_categories() %}
+                                <li><a href="{{ path('app_catalogue_category', {slug: cat.slug}) }}">{{ cat.name }}</a></li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                    <div>
+                        <p class="footer-title">Compte</p>
+                        <ul>
+                            <li><a href="{{ path('app_cart') }}">Mon panier</a></li>
+                            {% if is_granted('ROLE_USER') %}
+                                <li><a href="{{ path('app_account') }}">Mon compte</a></li>
+                                <li><a href="{{ path('app_account_orders') }}">Mes commandes</a></li>
+                            {% else %}
+                                <li><a href="{{ path('app_login') }}">Connexion</a></li>
+                                <li><a href="{{ path('app_register') }}">Inscription</a></li>
+                            {% endif %}
+                        </ul>
+                    </div>
+                    <div>
+                        <p class="footer-title">À propos</p>
+                        <ul>
+                            <li><a href="{{ path('app_maison') }}">La Maison</a></li>
+                            <li><a href="{{ path('app_service') }}">Service</a></li>
+                        </ul>
+                        <p class="muted">Boutique de démonstration : aucun paiement réel n'est effectué.</p>
+                        {% if fake_payment_active() %}<p class="muted footer-demo">Paiement simulé — boutique de démonstration.</p>{% endif %}
+                    </div>
+                </div>
             </div>
         </footer>
     </body>

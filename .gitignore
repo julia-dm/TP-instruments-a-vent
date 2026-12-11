@@ -5,6 +5,7 @@
 .env.local
 .env.local.php
 .env.*.local
+# (couvre .env.preprod.local : secrets de la préproduction locale ; le modèle .env.preprod.dist est versionné)
 
 # Dépendances et fichiers générés par Symfony
 /vendor/
@@ -17,13 +18,43 @@
 !/public/uploads/products/
 /public/uploads/products/*
 !/public/uploads/products/.gitkeep
-# Visuels de démo (bin/generer-images-demo.php), versionnés pour les fixtures
+# Photographies de démo (provenance : docs/credits-images.md), versionnées pour les fixtures
 !/public/uploads/products/flute-traversiere.jpg
+!/public/uploads/products/flute-traversiere-2.jpg
+!/public/uploads/products/flute-traversiere-3.jpg
+!/public/uploads/products/flute-traversiere-4.jpg
+!/public/uploads/products/flute-traversiere-5.jpg
+!/public/uploads/products/flute-traversiere-6.jpg
 !/public/uploads/products/flute-a-bec.jpg
+!/public/uploads/products/flute-a-bec-2.jpg
+!/public/uploads/products/flute-a-bec-3.jpg
+!/public/uploads/products/flute-a-bec-4.jpg
+!/public/uploads/products/flute-a-bec-5.jpg
+!/public/uploads/products/flute-a-bec-6.jpg
 !/public/uploads/products/clarinette.jpg
+!/public/uploads/products/clarinette-2.jpg
+!/public/uploads/products/clarinette-3.jpg
+!/public/uploads/products/clarinette-4.jpg
+!/public/uploads/products/clarinette-5.jpg
+!/public/uploads/products/clarinette-6.jpg
 !/public/uploads/products/hautbois.jpg
+!/public/uploads/products/hautbois-2.jpg
+!/public/uploads/products/hautbois-3.jpg
+!/public/uploads/products/hautbois-4.jpg
+!/public/uploads/products/hautbois-5.jpg
+!/public/uploads/products/hautbois-6.jpg
 !/public/uploads/products/basson.jpg
+!/public/uploads/products/basson-2.jpg
+!/public/uploads/products/basson-3.jpg
+!/public/uploads/products/basson-4.jpg
+!/public/uploads/products/basson-5.jpg
+!/public/uploads/products/basson-6.jpg
 !/public/uploads/products/saxophone.jpg
+!/public/uploads/products/saxophone-2.jpg
+!/public/uploads/products/saxophone-3.jpg
+!/public/uploads/products/saxophone-4.jpg
+!/public/uploads/products/saxophone-5.jpg
+!/public/uploads/products/saxophone-6.jpg
 /public/media/cache/
 
 # PHPUnit

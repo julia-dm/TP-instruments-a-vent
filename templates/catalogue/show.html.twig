@@ -21,15 +21,15 @@
             <p class="card-category"><a href="{{ path('app_catalogue_category', {slug: product.category.slug}) }}">{{ product.category.name }}</a></p>
             <p class="price price-large">{{ product.priceInCents|price }}</p>
             {% if product.stock > 0 %}
-                <p class="stock in-stock">En stock ({{ product.stock }} disponible{{ product.stock > 1 ? 's' : '' }})</p>
+                <p class="stock badge in-stock">En stock ({{ product.stock }} disponible{{ product.stock > 1 ? 's' : '' }})</p>
             {% else %}
-                <p class="stock out-of-stock">Rupture de stock</p>
+                <p class="stock badge out-of-stock">Rupture de stock</p>
             {% endif %}
 
             <twig:AddToCartButtonComponent :product="product" />
 
             {% if product.description %}
-                <h2>Description</h2>
+                <h2 class="section-title">Description</h2>
                 <p>{{ product.description|nl2br }}</p>
             {% endif %}
         </div>
