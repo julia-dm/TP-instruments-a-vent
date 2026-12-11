@@ -155,7 +155,7 @@ USER app
 # ---------------------------------------------------------------------------------------------------------
 # web : nginx sans privilèges (port 8080), sans PHP. Embarque public/ (assets compilés, bundles, photos de démo)
 # ---------------------------------------------------------------------------------------------------------
-FROM nginxinc/nginx-unprivileged:1.28-alpine AS web
+FROM nginxinc/nginx-unprivileged:1.31-alpine AS web
 
 COPY docker/nginx/preprod.conf /etc/nginx/conf.d/default.conf
 COPY docker/nginx/security-headers.conf /etc/nginx/snippets/security-headers.conf
