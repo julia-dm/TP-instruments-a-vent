@@ -17,7 +17,7 @@ FROM composer:2 AS composer
 # ---------------------------------------------------------------------------------------------------------
 # base : PHP-FPM + extensions + utilisateur non-root (commun à toutes les cibles)
 # ---------------------------------------------------------------------------------------------------------
-FROM php:8.5-fpm AS base
+FROM php:8.6-fpm AS base
 
 # UID/GID de l'utilisateur non-root du conteneur. Doivent correspondre à ceux de l'utilisateur hôte
 # sous Linux/WSL2 (`id -u` / `id -g`) pour que les fichiers créés par Composer/Symfony restent
