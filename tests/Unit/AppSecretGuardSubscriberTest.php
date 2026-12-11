@@ -19,7 +19,7 @@ use Symfony\Component\HttpKernel\KernelInterface;
 /** Garde-fou APP_SECRET : bloquant en prod uniquement, vérifié à l'exécution. */
 final class AppSecretGuardSubscriberTest extends TestCase
 {
-    private const BON_SECRET = '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
+    private const BON_SECRET = '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'; // gitleaks:allow (valeur factice de test, 64 caractères hexadécimaux)
 
     /** @return iterable<string, array{string, string}> */
     public static function secretsRefuses(): iterable
