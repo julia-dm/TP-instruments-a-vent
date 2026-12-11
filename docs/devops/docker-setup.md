@@ -1,6 +1,6 @@
 # Stack Docker de développement
 
-Orchestration : `compose.yaml` (projet `ecommerce-sandbox`), commandes via `docker compose`. Les fichiers de configuration des images sont dans `docker/` (`docker/php/Dockerfile`, `docker/php/conf.d/`, `docker/nginx/default.conf`, `docker/database/init/`). Les secrets restent dans `.env.local` ou les variables d'environnement, jamais commités : les identifiants de `compose.yaml` sont des valeurs de dev non sensibles.
+Orchestration : `compose.yaml` (projet `ecommerce-sandbox`), commandes via `docker compose`. La préproduction locale a sa propre stack, autonome : [vps-preprod.md](vps-preprod.md) (`compose.preprod.yaml`, projet `ecommerce-preprod`). Les fichiers de configuration des images sont dans `docker/` (`docker/php/Dockerfile`, `docker/php/conf.d/`, `docker/nginx/default.conf`, `docker/database/init/`). Les secrets restent dans `.env.local` ou les variables d'environnement, jamais commités : les identifiants de `compose.yaml` sont des valeurs de dev non sensibles.
 
 ## Services
 
@@ -45,6 +45,21 @@ Variables Symfony utiles en dev : `PAYMENT_GATEWAY=fake` (`.env.dev` et `.env.te
 | `DB_ROOT_PASSWORD` | `root` | Mot de passe root (MariaDB, phpMyAdmin) |
 
 `DATABASE_URL` et `MAILER_DSN` sont injectées dans `php` et `worker` par `compose.yaml` (bloc commun `x-php-common`) et prennent le pas sur `.env`.
+
+## Dockerfile multi-étapes et cible `dev`
+
+`docker/php/Dockerfile` contient plusieurs cibles. `compose.yaml` utilise **`target: dev`** : c'est l'ancienne image de dev, inchangée (PHP 8.5-fpm, extensions `intl pdo_mysql gd zip`, Composer, git, `docker/php/conf.d/zz-dev.ini`, utilisateur `app`, code en bind mount).
+
+| Cible | Usage | Contenu |
+|-------|-------|---------|
+| `dev` | `compose.yaml` | Composer, git, réglages de dev ; aucun code dans l'image |
+| `prod` | `compose.preprod.yaml` (php, worker, scheduler, migrate) | Code et `vendor` sans dev, assets compilés, cache chauffé, `php.ini-production` + `zz-prod.ini`, pas de Composer |
+| `seed` | `compose.preprod.yaml` (profil `demo`) | Code + dépendances de dev, pour `doctrine:fixtures:load` ; jamais en service permanent |
+| `web` | `compose.preprod.yaml` (nginx) | `nginxinc/nginx-unprivileged` + `public/` de l'étape de build |
+
+`.dockerignore` exclut `.git`, `vendor/`, `var/`, `tests/`, les secrets (`.env.local`, `.env.*.local`) et les dossiers d'outillage ; seules les photos de démo `public/uploads/products/*.jpg` sont conservées (les fixtures ne copient aucun fichier, elles ne stockent que les noms). Dev et `compose.preprod.yaml` peuvent tourner en même temps (ports et volumes distincts).
+
+Optionnel en dev : le service `scheduler` (profil, désactivé par défaut car il annulerait les commandes `pending_payment` de démo de plus de 24 h) : `docker compose --profile scheduler up -d scheduler`.
 
 ## Particularités par poste
 
@@ -94,7 +109,7 @@ docker compose exec php php bin/console messenger:failed:retry             # rej
 docker compose exec php php bin/console messenger:failed:remove <id>       # supprimer un message (--all pour tous)
 ```
 
-Consigne d'exploitation : examiner puis purger régulièrement (`messenger:failed:remove --all` après analyse) afin de ne pas conserver ces données sans limite. En préproduction, une tâche planifiée de purge est à prévoir à l'étape 13 (déploiement VPS). En dev, purger avant de partager une base.
+Consigne d'exploitation : examiner puis purger régulièrement (`messenger:failed:remove --all` après analyse) afin de ne pas conserver ces données sans limite. En préproduction, la purge est planifiée par `Schedule` (`app:messenger:purge-failed`, service `scheduler` de la préproduction, voir [vps-preprod.md](vps-preprod.md)). En dev, purger avant de partager une base.
 
 ## Expiration des commandes en attente de paiement
 
@@ -105,7 +120,7 @@ docker compose exec php php bin/console app:orders:expire --dry-run             
 docker compose exec php php bin/console app:orders:expire --older-than=24           # annuler
 ```
 
-Option `--older-than` : entier d'heures ≥ 1. Aucune planification en dev : la tâche planifiée (cron ou équivalent) est à mettre en place en préproduction (étape 13).
+Option `--older-than` : entier d'heures ≥ 1. En dev, aucune planification par défaut (service `scheduler` optionnel, voir plus haut) ; en préproduction, le service `scheduler` la lance toutes les heures.
 
 ## Commandes destructrices
 

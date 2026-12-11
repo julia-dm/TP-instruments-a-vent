@@ -1,0 +1,24 @@
+# Proxy TLS de la PRÉPRODUCTION locale. Certificat émis par l'autorité interne de Caddy (`tls internal`) :
+# non reconnu par le navigateur tant que son certificat racine n'est pas approuvé (voir docs/devops/vps-preprod.md).
+# Caddy pose lui-même X-Forwarded-For/Proto/Host (Symfony les lit : trusted_proxies = sous-réseau compose).
+{
+	# Pas d'API d'administration exposée ni de télémétrie
+	admin off
+	# HTTP/3 (UDP) non publié : ne pas l'annoncer (en-tête alt-svc)
+	servers {
+		protocols h1 h2
+	}
+}
+
+souffle-anche.localhost {
+	tls internal
+	encode zstd gzip
+
+	header {
+		# HSTS court (5 min) tant que l'environnement est une préproduction : ni includeSubDomains ni preload
+		Strict-Transport-Security "max-age=300"
+		-Server
+	}
+
+	reverse_proxy nginx:8080
+}

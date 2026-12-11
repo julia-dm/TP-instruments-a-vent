@@ -1,0 +1,51 @@
+# Content-Security-Policy avec nonces (script-src et style-src), seule fonction de ce bundle :
+# les autres en-têtes de sécurité (nosniff, X-Frame-Options, Referrer-Policy, Permissions-Policy, HSTS)
+# sont posés par nginx en préproduction/production, on ne les duplique pas ici.
+#
+# Nonces : `csp_nonce('script')` / `csp_nonce('style')` dans les gabarits (importmap, script de thème,
+# <meta name="csp-nonce"> pour Turbo). Le bundle ajoute le nonce à la directive correspondante.
+# Aucun attribut `style="..."` ni script inline hors nonce dans les pages du site (seuls les e-mails en ont,
+# et ils ne sont pas servis par le navigateur).
+nelmio_security:
+    csp:
+        enabled: true
+        compat_headers: false
+        report_endpoint:
+            log_level: warning
+        # Politique bloquante (prod et test). Dev : Report-Only (voir plus bas).
+        enforce:
+            level1_fallback: false
+            browser_adaptive:
+                enabled: false
+            default-src: ["'self'"]
+            script-src: ["'self'"]
+            style-src: ["'self'"]
+            img-src: ["'self'", 'data:']
+            font-src: ["'self'"]
+            connect-src: ["'self'"]
+            form-action: ["'self'"]
+            base-uri: ["'self'"]
+            object-src: ["'none'"]
+            frame-ancestors: ["'self'"]
+
+# Dev : Report-Only (rien n'est bloqué, le profiler reste utilisable ; le profiler ajoute lui-même ses nonces).
+# Le module `csp_nonce()` n'existe que si le bundle est activé, d'où `enabled: true` partout.
+# La politique réellement bloquante est vérifiée en test (CspTest) et appliquée en prod.
+when@dev:
+    nelmio_security:
+        csp:
+            enforce: ~
+            report:
+                level1_fallback: false
+                browser_adaptive:
+                    enabled: false
+                default-src: ["'self'"]
+                script-src: ["'self'"]
+                style-src: ["'self'"]
+                img-src: ["'self'", 'data:']
+                font-src: ["'self'"]
+                connect-src: ["'self'"]
+                form-action: ["'self'"]
+                base-uri: ["'self'"]
+                object-src: ["'none'"]
+                frame-ancestors: ["'self'"]

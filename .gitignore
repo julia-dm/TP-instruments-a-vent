@@ -5,6 +5,7 @@
 .env.local
 .env.local.php
 .env.*.local
+# (couvre .env.preprod.local : secrets de la préproduction locale ; le modèle .env.preprod.dist est versionné)
 
 # Dépendances et fichiers générés par Symfony
 /vendor/

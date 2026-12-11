@@ -18,7 +18,8 @@ use Zenstruck\Foundry\Story;
 
 /**
  * Données de démo : instruments à vent, sous-famille des bois (ADR 0001).
- * Montants en centimes (int). Comptes : admin@instruments.test (admin1234) et client@instruments.test (motdepasse).
+ * Montants en centimes (int). Comptes : admin@instruments.test et client@instruments.test ; leurs mots de passe viennent
+ * de DEMO_ADMIN_PASSWORD / DEMO_CLIENT_PASSWORD (non vides partout sauf en `test` ; valeurs de démo dans .env.dev).
  *
  * Commandes de démo : aucune en `cart`. Chaque état du workflow `order_process` est couvert, notamment
  * pour le client de démo (pending_payment, paid, shipped, cancelled, refunded). Les statuts sont obtenus
@@ -123,7 +124,7 @@ final class AppStory extends Story
 
     public function build(): void
     {
-        // Comptes aux identifiants connus (valeurs par défaut en dev/test seulement).
+        // Comptes de démo : mots de passe exigés par variable d'environnement (valeurs par défaut en test seulement).
         UserFactory::new()->admin()->create([
             'email' => self::ADMIN_EMAIL,
             'plainPassword' => $this->motDePasse('DEMO_ADMIN_PASSWORD', $this->demoAdminPassword, self::ADMIN_PASSWORD),
@@ -217,7 +218,7 @@ final class AppStory extends Story
         if ('' !== $valeur) {
             return $valeur;
         }
-        if (\in_array($this->environment, ['dev', 'test'], true)) {
+        if ('test' === $this->environment) {
             return $parDefaut;
         }
 

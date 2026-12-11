@@ -13,3 +13,17 @@ when@test:
         test: true
         session:
             storage_factory_id: session.storage.factory.mock_file
+
+when@prod:
+    framework:
+        # Derrière un reverse proxy (Caddy) : X-Forwarded-* ne sont lus que s'ils viennent d'un proxy de confiance.
+        # Valeurs fournies par l'environnement (voir .env) ; vide = aucun proxy de confiance.
+        trusted_proxies: '%env(default::SYMFONY_TRUSTED_PROXIES)%'
+        trusted_headers: ['x-forwarded-for', 'x-forwarded-proto', 'x-forwarded-port', 'x-forwarded-host']
+        # Hôtes acceptés (regex) : protège contre l'empoisonnement de l'en-tête Host.
+        # Variable absente = repli fermé (`^$`, tout hôte refusé) défini dans services.yaml (when@prod).
+        trusted_hosts: '%env(default:app.trusted_hosts_fallback:SYMFONY_TRUSTED_HOSTS)%'
+        session:
+            cookie_secure: true
+            cookie_samesite: lax
+            cookie_httponly: true

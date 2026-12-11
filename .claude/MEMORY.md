@@ -4,6 +4,7 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 
 ## Point de reprise
 
+- **2026-12-11** — Branche `feature/styles` (non commité ; créer une branche dédiée, ex. `feature/13-ci-preprod`, avant de committer). Étape 13 sans VPS réel : `auditeur-securite` (1 critique, 5 hautes, 6 moyennes, 7 basses) → `dev-symfony` (garde-fou `APP_SECRET`, proxys/hôtes de confiance, CSP Nelmio à nonces, `PAYMENT_FAKE_ALLOWED`, `app:user:create`, scheduler, journaux) → `devops` (Dockerfile multi-étapes, `compose.preprod.yaml` Caddy TLS local `https://souffle-anche.localhost`, nginx de préprod, CI GitHub Actions, Dependabot, docs) → `verificateur` OK (611 tests). Préprod locale testée de bout en bout puis arrêtée (volumes conservés). Prochaine étape : premier passage réel de la CI sur GitHub, puis audit de la préprod en marche ; déploiement VPS réel reporté.
 - **2026-12-08** — Branche `feature/styles` (non commité). Vitrine haut de gamme (ivoire `#F8F6F2`, obsidienne, laiton `#B68D40`), page d'accueil éditoriale sur `app_home`, prix de marché, 36 photos CC0/PD (une par produit) et 2 photos d'accueil ; fixtures de dev rechargées. Puis catalogue filtrable et page de commande en deux colonnes : `dev-symfony` (avec une reprise) → `verificateur` OK (532 tests, PHPStan, cs-check). Barre de filtres recalibrée en CSS (hauteur commune `--controle`, 40 px) → `verificateur` OK. Ajout rapide au panier sur les cartes (variante `compact` d'`AddToCartButtonComponent`, `CartService::getQuantityOf()`, états Ajouté / Rupture / Maximum atteint sans JS) → `verificateur` OK (538 tests). Images des 36 produits vérifiées (aucune cassée), sélecteur « − n + » sur les cartes et pied de page en 4 rangées sous 900 px → `verificateur` OK (548 tests). Sélecteur des cartes rendu libre (1 à min(stock, 10), plus de « Maximum atteint ») avec le plafond appliqué à l'ajout → `verificateur` OK (552 tests). Pages `/la-maison` et `/service`, animations CSS, mode sombre (`data-theme` sur `<html>`, `theme_controller.js`, script inline dans `<head>`) et registre `documentation-dev/IMAGE_LICENSES.md` (38 images vérifiées en direct) → `verificateur` OK (559 tests). En-tête à deux niveaux sur bureau (barre utilitaire du compte via `.nav-panel { display: contents }`, e-mail tronqué), `.logout-button` sans aplat clair, badges de stock sauge (`--stock`, `--rupture`) → `verificateur` OK. Prochaine étape : étape 13 (CI et préproduction).
 - **2026-12-04** — Branche `feature/12-quality-docs` (commité, PR #12 fusionnée). Étape 12 de `PLAN.md` terminée : `auditeur-securite` (0 critique, 0 haute, 2 moyennes, 7 basses) + `testeur` (+20 tests) + `redacteur-docs` (overview, docker-setup, schéma, README) → `dev-symfony` (corrections de l'audit) → `dev-symfony` (PHPStan niveau 8 + PHP-CS-Fixer) → `verificateur` OK (496 tests). Prochaine étape : étape 13 (CI et préproduction).
 
@@ -13,7 +14,9 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 - [x] Générer le squelette Symfony 7.4 LTS `--webapp` — agent `dev-symfony` (2026-12-02)
 - [x] Installer les bundles de la stack (Vich, Liip, EasyAdmin 5, Symfony UX, fixtures + Foundry) — agent `dev-symfony` (2026-12-02)
 - [x] Rédiger `docs/devops/docker-setup.md` et `docs/architecture/overview.md` — agent `redacteur-docs` (2026-12-04)
-- [ ] Mettre en place la CI GitHub Actions (préproduction) — y inclure `composer phpstan` (après `cache:warmup`) et `composer cs-check`
+- [x] Mettre en place la CI GitHub Actions — `.github/workflows/ci.yml` (2026-12-11) ; reste à observer un premier run réel sur GitHub
+- [ ] Déploiement sur un vrai VPS de préproduction (DNS, certificat ACME, HSTS long, supervision, sauvegardes, deux réseaux proxy/interne) — voir `docs/devops/vps-preprod.md`
+- [ ] Nouveau passage d'`auditeur-securite` sur la préprod locale en marche
 - [ ] Optionnel : pcov dans l'image de dev pour mesurer la couverture (agent `devops`)
 
 ## Décisions
@@ -50,10 +53,12 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 - Mode sombre (2026-12-08) : `data-theme="dark|light"` sur `<html>`, clé `localStorage` `theme`, défaut `prefers-color-scheme` ; variables `:root` redéfinies sous `[data-theme="dark"]` (ne pas dupliquer les règles). Pages éditoriales : `PageController` (`app_maison`, `app_service`), maison **fictive** sans faits inventés. Licences d'images : registre `documentation-dev/IMAGE_LICENSES.md` à tenir à jour à chaque ajout d'image (CC0 ou domaine public seulement, vérifiés par l'API Commons).
 - Prix de démo (2026-12-08) : prix publics TTC constatés en Europe ; périmètre toujours limité aux bois (pas de trompettes).
 
+- Préproduction (2026-12-11) : simulée en local (pas de VPS) par `compose.preprod.yaml` (projet `ecommerce-preprod`, sous-réseau `172.31.240.0/24` = `SYMFONY_TRUSTED_PROXIES`), Caddy `tls internal` sur `souffle-anche.localhost`, secrets dans `.env.preprod.local` non versionné (modèle `.env.preprod.dist`), lancement avec `--env-file .env.preprod.local`. Faux paiement conservé en préprod de démo (`PAYMENT_FAKE_ALLOWED=1`). `APP_SECRET` vide dans `.env`, garde-fou à l'exécution en prod (`AppSecretGuardSubscriber`, commandes de build exemptées). `SYMFONY_TRUSTED_HOSTS` absent ⇒ tout hôte refusé en prod. CSP par Nelmio uniquement ; autres en-têtes posés par nginx. Scheduler : transport `scheduler_default`. Fixtures seulement via la cible Docker `seed` ; premier admin hors démo : `app:user:create --admin`.
+
 ## Points ouverts
 
-- Script inline du thème dans `<head>` de `base.html.twig` : à couvrir par nonce ou hash quand une CSP sera ajoutée (étape 13) (2026-12-08).
-- URL Liip absolues (`http://localhost:8000/media/...`) à revoir en préproduction (étape 13) (2026-12-08).
+- ~~Script inline du thème / URL Liip absolues~~ : traités le 2026-12-11 (nonce CSP ; URL Liip suivant la requête grâce aux proxys de confiance, `DEFAULT_URI` hors requête).
+- CSP (2026-12-11) : le widget Vich d'EasyAdmin a un `onchange` inline bloqué (nom du fichier choisi non affiché, envoi OK) — à vérifier en navigateur. Image `prod` ≈ 1,09 Go (paquets `-dev` conservés), à alléger. Préprod locale sur un seul réseau Docker (un conteneur compromis pourrait forger `X-Forwarded-*`) : séparer proxy/interne sur un vrai VPS. Non vérifiés : run réel GitHub Actions (PHP 8.5 sur setup-php), build WSL2 amd64, e-mail de commande en préprod, déclenchement des tâches du scheduler.
 
 - Stack Docker validée sur le PC WSL2 amd64 le 2026-12-02 (5 services Up, `php` en `uid=1000(app)`). `DB_HOST_PORT` documenté dans le README (2026-12-02) ; à reprendre dans `docs/devops/docker-setup.md`.
 

@@ -203,13 +203,13 @@ class UserCrudController extends AbstractCrudController
         $this->journaliser('supprimé', $entityInstance, $userId);
     }
 
-    /** Trace l'action d'administration : e-mail de l'administrateur et identifiant de l'utilisateur ciblé, jamais de mot de passe. */
+    /** Trace l'action d'administration : identifiants (UUID) de l'administrateur et de l'utilisateur ciblé ; jamais d'e-mail ni de mot de passe (données personnelles). */
     private function journaliser(string $action, User $cible, ?string $cibleId = null): void
     {
         $admin = $this->getUser();
         $this->logger->info('Administration : utilisateur {action}.', [
             'action' => $action,
-            'admin' => $admin instanceof User ? $admin->getEmail() : null,
+            'admin_id' => $admin instanceof User ? $admin->getId()->toRfc4122() : null,
             'user_id' => $cibleId ?? $cible->getId()->toRfc4122(),
         ]);
     }

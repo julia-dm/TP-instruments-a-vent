@@ -4,10 +4,11 @@
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         {% if app.user %}<meta name="turbo-cache-control" content="no-cache">{% endif %}
-        {# Thème : ce court script inline doit rester AVANT les feuilles de style pour éviter le flash au chargement.
-           Il n'existe pas de Content-Security-Policy aujourd'hui ; le jour où elle sera ajoutée (étape 13),
-           autoriser ce script (nonce ou empreinte) ou le déplacer dans un fichier externe. #}
-        <script>
+        {# Nonces de la Content-Security-Policy (nelmio_security) : lus par Turbo pour ses styles dynamiques. #}
+        <meta name="csp-nonce" content="{{ csp_nonce('style') }}">
+        {# Thème : ce court script inline doit rester AVANT les feuilles de style pour éviter le flash au chargement ;
+           il est autorisé par le nonce de la CSP. #}
+        <script nonce="{{ csp_nonce('script') }}">
             (function () {
                 try {
                     var theme = window.localStorage.getItem('theme');
@@ -22,7 +23,7 @@
         <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 128 128%22><text y=%221.1em%22 font-size=%2296%22>🎷</text></svg>">
         {% block stylesheets %}{% endblock %}
         {% block javascripts %}
-            {% block importmap %}{{ importmap('app') }}{% endblock %}
+            {% block importmap %}{{ importmap('app', {nonce: csp_nonce('script')}) }}{% endblock %}
         {% endblock %}
     </head>
     <body>
@@ -64,6 +65,10 @@
                 </div>
             </div>
         </header>
+
+        {% if fake_payment_active() %}
+            <p class="demo-banner" role="note">Paiement simulé — boutique de démonstration</p>
+        {% endif %}
 
         <main class="{% block main_class %}container{% endblock %}">
             {% set flashes = app.flashes %}
@@ -116,6 +121,7 @@
                             <li><a href="{{ path('app_service') }}">Service</a></li>
                         </ul>
                         <p class="muted">Boutique de démonstration : aucun paiement réel n'est effectué.</p>
+                        {% if fake_payment_active() %}<p class="muted footer-demo">Paiement simulé — boutique de démonstration.</p>{% endif %}
                     </div>
                 </div>
             </div>
