@@ -51,3 +51,4 @@ public/uploads/*
 public/uploads/products/*
 !public/uploads/products/.gitkeep
 !public/uploads/products/*.jpg
+.env.dokploy.dist

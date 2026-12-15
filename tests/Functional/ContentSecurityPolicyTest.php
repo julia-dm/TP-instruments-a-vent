@@ -80,6 +80,10 @@ final class ContentSecurityPolicyTest extends WebTestCase
         self::assertSame(1, preg_match("/script-src 'self' 'nonce-([^']+)'/", $politique, $script), 'script-src avec nonce. '.$contexte);
         self::assertMatchesRegularExpression("/style-src 'self' 'nonce-[^']+'/", $politique, $contexte);
 
+        // L'importmap ne doit contenir aucune URL `data:` (CSS importée depuis le JS) : `script-src 'self'` la bloquerait.
+        self::assertStringNotContainsString('data:application/javascript', $html, 'URL data: dans l\'importmap. '.$contexte);
+        self::assertDoesNotMatchRegularExpression('/"[^"]+":\s*"data:/', $html, 'URL data: dans l\'importmap. '.$contexte);
+
         // Tout <script> sans src porte le nonce de l'en-tête.
         preg_match_all('/<script\b([^>]*)>/i', $html, $balises);
         foreach ($balises[1] as $attributs) {

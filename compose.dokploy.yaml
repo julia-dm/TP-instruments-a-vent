@@ -1,0 +1,190 @@
+# Stack de PRÉPRODUCTION déployée par DOKPLOY (Traefik intégré + Let's Encrypt) : voir docs/devops/dokploy-preprod.md.
+# Dérivée de compose.preprod.yaml (préprod locale Caddy, inchangée) :
+#   - pas de Caddy : TLS et routage par le Traefik de Dokploy (domaine ajouté dans l'onglet Domains, service `nginx`, port 8080) ;
+#   - aucun `ports:` publié (Traefik joint nginx par le réseau Docker `dokploy-network`, que Dokploy ajoute à ce seul service) ;
+#   - pas de sous-réseau fixe (réseau `default` géré par Docker, aucun conflit possible sur le serveur) ;
+#   - migrations automatiques à chaque déploiement (service `migrate`) ; `seed` reste manuel (profil `demo` + garde-fou).
+#
+# Variables : saisies dans l'onglet Environment de Dokploy (écrites dans un `.env` à côté de ce fichier). Modèle : .env.dokploy.dist.
+# Aucun secret ici : `${VAR:?}` fait échouer le déploiement si une variable obligatoire manque.
+# Aucun bind mount vers le dépôt (recloné à chaque déploiement) : seulement des volumes nommés (persistants).
+
+x-app-env: &app-env
+  APP_ENV: prod
+  APP_DEBUG: "0"
+  APP_SECRET: ${APP_SECRET:?générer avec openssl rand -hex 32 (voir .env.dokploy.dist)}
+  DATABASE_URL: mysql://${DB_USER:?}:${DB_PASSWORD:?}@database:3306/${DB_NAME:?}?serverVersion=11.4.0-MariaDB&charset=utf8mb4
+  MESSENGER_TRANSPORT_DSN: doctrine://default?auto_setup=0
+  MAILER_DSN: smtp://mailer:1025
+  MAILER_FROM: ${MAILER_FROM:?}
+  DEFAULT_URI: ${DEFAULT_URI:?}
+  PAYMENT_GATEWAY: ${PAYMENT_GATEWAY:-}
+  PAYMENT_FAKE_ALLOWED: ${PAYMENT_FAKE_ALLOWED:-0}
+  SYMFONY_TRUSTED_HOSTS: ${SYMFONY_TRUSTED_HOSTS:?}
+  # Chaîne : Traefik -> nginx -> php-fpm. php-fpm ne voit que nginx (REMOTE_ADDR) : on ne fait confiance qu'à
+  # l'homologue direct de php-fpm, c'est-à-dire nginx, qui transmet tels quels les X-Forwarded-* de Traefik.
+  # Aucune plage IP à connaître. Risque résiduel : voir docs/devops/dokploy-preprod.md (section proxys).
+  SYMFONY_TRUSTED_PROXIES: ${SYMFONY_TRUSTED_PROXIES:-REMOTE_ADDR}
+
+x-php: &php
+  image: souffle-anche-dokploy-php
+  build:
+    context: .
+    dockerfile: docker/php/Dockerfile
+    target: prod
+  environment: *app-env
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+
+services:
+  # Seul service relié à Traefik : dans Dokploy, Domains -> service `nginx`, port 8080, HTTPS + Let's Encrypt.
+  # Ne PAS publier de `ports:`. nginx sans privilèges, `public/` embarqué ; uploads et miniatures viennent des volumes de php.
+  nginx:
+    image: souffle-anche-dokploy-web
+    build:
+      context: .
+      dockerfile: docker/php/Dockerfile
+      target: web-dokploy
+    restart: unless-stopped
+    environment:
+      NGINX_SERVER_NAME: ${APP_HOST:?nom d'hôte public, ex. julia.cf2m.tech (voir .env.dokploy.dist)}
+      PHP_FPM_HOST: souffle-php-fpm
+      HSTS_MAX_AGE: ${HSTS_MAX_AGE:-300}
+    expose: ["8080"]
+    volumes:
+      - uploads:/var/www/html/public/uploads/products:ro
+      - media_cache:/var/www/html/public/media/cache:ro
+    read_only: true
+    # tmpfs : /tmp, et conf.d où le script d'entrée de l'image rend les gabarits (envsubst) au démarrage
+    tmpfs: [/tmp, "/etc/nginx/conf.d:uid=101,gid=101,mode=0755"]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "--header", "Host: ${APP_HOST}", "http://127.0.0.1:8080/healthz"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+    depends_on:
+      - php   # php démarre d'abord : c'est lui qui initialise les volumes d'uploads avec les photos de démo
+
+  php:
+    <<: *php
+    restart: unless-stopped
+    volumes:
+      # Initialisés au premier démarrage avec le contenu de l'image (photos de démo), inscriptibles par `app` uniquement
+      - uploads:/var/www/html/public/uploads/products
+      - media_cache:/var/www/html/public/media/cache
+    networks:
+      default:
+        # Alias unique : nginx est aussi sur `dokploy-network`, partagé avec d'autres applications ; un simple
+        # `php` pourrait y désigner le service d'une autre application.
+        aliases: [souffle-php-fpm]
+    depends_on:
+      database:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+  worker:
+    <<: *php
+    restart: unless-stopped
+    command: ["php", "bin/console", "messenger:consume", "async", "--time-limit=3600", "--memory-limit=128M"]
+    depends_on:
+      database:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+      mailer:
+        condition: service_started
+
+  scheduler:
+    <<: *php
+    restart: unless-stopped
+    command: ["php", "bin/console", "messenger:consume", "scheduler_default", "--time-limit=3600"]
+    depends_on:
+      database:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+  # Migrations à CHAQUE déploiement (idempotent : sans migration en attente, ne fait rien), avant php/worker/scheduler.
+  migrate:
+    <<: *php
+    restart: "no"
+    command: ["php", "bin/console", "doctrine:migrations:migrate", "-n", "--allow-no-migration"]
+    depends_on:
+      database:
+        condition: service_healthy
+
+  database:
+    image: mariadb:11.4
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: ${DB_NAME:?}
+      MARIADB_USER: ${DB_USER:?}
+      MARIADB_PASSWORD: ${DB_PASSWORD:?}
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?}
+    volumes:
+      - database_data:/var/lib/mysql
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+
+  # Capture des e-mails (aucun e-mail ne sort). Aucun port publié : l'interface (8025) n'est joignable que si vous
+  # ajoutez un second domaine Dokploy (service `mailer`, port 8025) : OPTION, protégée par MP_UI_AUTH (voir la fiche).
+  mailer:
+    image: axllent/mailpit:v1.34
+    restart: unless-stopped
+    environment:
+      MP_UI_AUTH: ${MAILPIT_UI_AUTH:?format utilisateur:mot_de_passe}
+    expose: ["8025"]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  # Données de démo (profil `demo` : JAMAIS démarré par défaut). DESTRUCTIF : `doctrine:fixtures:load` VIDE toutes les
+  # tables. Refuse de s'exécuter sans SEED_CONFIRM=wipe-database. Procédure : docs/devops/dokploy-preprod.md.
+  seed:
+    profiles: [demo]
+    restart: "no"
+    image: souffle-anche-dokploy-seed
+    build:
+      context: .
+      dockerfile: docker/php/Dockerfile
+      target: seed
+    environment:
+      <<: *app-env
+      APP_ENV: dev
+      DEMO_ADMIN_PASSWORD: ${DEMO_ADMIN_PASSWORD:-}
+      DEMO_CLIENT_PASSWORD: ${DEMO_CLIENT_PASSWORD:-}
+      SEED_CONFIRM: ${SEED_CONFIRM:-}
+    command:
+      - sh
+      - -c
+      - >-
+        [ "$$SEED_CONFIRM" = "wipe-database" ]
+        || { echo "Refus : définir SEED_CONFIRM=wipe-database (cette commande VIDE la base)." >&2; exit 1; };
+        exec php -d memory_limit=512M bin/console doctrine:fixtures:load -n
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    depends_on:
+      database:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+volumes:
+  database_data:
+  uploads:
+  media_cache:

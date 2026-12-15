@@ -10,6 +10,7 @@
 #   seed  : image JETABLE de la préproduction de démo : code + dépendances de dev (fixtures, Foundry),
 #           pour `doctrine:fixtures:load`. Ne jamais la déployer comme service permanent.
 #   web   : nginx (sans PHP) qui embarque public/ et les assets compilés de l'étape `build`.
+#   web-dokploy : `web` + hôte/HSTS paramétrables par variables (compose.dokploy.yaml).
 # Cibles intermédiaires : base, builder-base, vendor-prod, build.
 
 FROM composer:2 AS composer
@@ -168,4 +169,29 @@ ARG GID=1000
 USER root
 RUN mkdir -p /var/www/html/public/uploads/products /var/www/html/public/media/cache \
     && chown "${UID}:${GID}" /var/www/html/public/uploads/products /var/www/html/public/media/cache
+USER 101
+
+# ---------------------------------------------------------------------------------------------------------
+# web-dokploy : `web` + hôte et HSTS paramétrables (déploiement Dokploy, compose.dokploy.yaml).
+# Le script d'entrée de l'image nginx officielle rend /etc/nginx/templates/*.template (envsubst, seules les
+# variables d'environnement DÉFINIES sont substituées : $uri, $host... restent intacts) vers /etc/nginx/conf.d/.
+# compose.dokploy.yaml monte un tmpfs sur conf.d (système de fichiers en lecture seule). La conf de `web` reste
+# la source unique : le gabarit en est dérivé par sed, aucune duplication.
+#   NGINX_SERVER_NAME : nom d'hôte servi (tout autre Host reçoit 444) ; PHP_FPM_HOST : hôte de php-fpm ;
+#   HSTS_MAX_AGE : durée HSTS en secondes (en-tête posé ici, Traefik n'en pose pas).
+# ---------------------------------------------------------------------------------------------------------
+FROM web AS web-dokploy
+
+USER root
+COPY docker/nginx/dokploy-hsts.conf.template /etc/nginx/templates/00-hsts.conf.template
+RUN sed -e 's/server_name souffle-anche\.localhost;/server_name ${NGINX_SERVER_NAME};/' \
+        -e 's/fastcgi_pass php:9000;/fastcgi_pass ${PHP_FPM_HOST}:9000;/' \
+        /etc/nginx/conf.d/default.conf > /etc/nginx/templates/10-site.conf.template \
+    && grep -q 'NGINX_SERVER_NAME' /etc/nginx/templates/10-site.conf.template \
+    && grep -q 'PHP_FPM_HOST' /etc/nginx/templates/10-site.conf.template \
+    && rm /etc/nginx/conf.d/default.conf \
+    && echo 'add_header Strict-Transport-Security $hsts_value always;' >> /etc/nginx/snippets/security-headers.conf
+ENV NGINX_SERVER_NAME=localhost \
+    PHP_FPM_HOST=php \
+    HSTS_MAX_AGE=300
 USER 101

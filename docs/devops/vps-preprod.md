@@ -1,6 +1,6 @@
 # Préproduction (simulée en local, sans VPS)
 
-Il n'y a pas de VPS : la préproduction est **simulée en local** avec `compose.preprod.yaml` (projet `ecommerce-preprod`), au plus près de ce que serait un VPS : images de production (`prod`, `web`), TLS, en-têtes de sécurité, secrets hors dépôt, aucun bind mount du code. Elle est **autonome** et coexiste avec la stack de dev (ports et volumes distincts). Tout déploiement réel sur un VPS n'intervient qu'après un passage d'`auditeur-securite`.
+Il n'y a pas de VPS : la préproduction est **simulée en local** avec `compose.preprod.yaml` (projet `ecommerce-preprod`), au plus près de ce que serait un VPS : images de production (`prod`, `web`), TLS, en-têtes de sécurité, secrets hors dépôt, aucun bind mount du code. Elle est **autonome** et coexiste avec la stack de dev (ports et volumes distincts). Pour un déploiement sur un serveur réel avec Dokploy (Traefik, Let's Encrypt), voir `dokploy-preprod.md`. Tout déploiement réel sur un VPS n'intervient qu'après un passage d'`auditeur-securite`.
 
 ```
 navigateur --HTTPS--> proxy (Caddy, TLS interne, HSTS 300 s) --HTTP--> nginx (8080, non publié) --FastCGI--> php (9000)

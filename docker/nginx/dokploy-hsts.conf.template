@@ -1,0 +1,5 @@
+# Gabarit envsubst (cible Docker `web-dokploy`) : valeur de l'en-tête HSTS, ajoutée au snippet security-headers.conf.
+# Traefik (Dokploy) ne pose pas HSTS par défaut. Durée courte au début (HSTS_MAX_AGE=300), à allonger par paliers.
+map $host $hsts_value {
+    default "max-age=${HSTS_MAX_AGE}";
+}
