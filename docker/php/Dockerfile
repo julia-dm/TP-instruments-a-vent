@@ -10,7 +10,7 @@
 #   seed  : image JETABLE de la préproduction de démo : code + dépendances de dev (fixtures, Foundry),
 #           pour `doctrine:fixtures:load`. Ne jamais la déployer comme service permanent.
 #   web   : nginx (sans PHP) qui embarque public/ et les assets compilés de l'étape `build`.
-#   web-dokploy : `web` + hôte/HSTS paramétrables par variables (compose.dokploy.yaml).
+#   web-dokploy : `web` + hôte/HSTS paramétrables par variables (deploy/dokploy/compose.yaml).
 # Cibles intermédiaires : base, builder-base, vendor-prod, build.
 
 FROM composer:2 AS composer
@@ -101,6 +101,16 @@ FROM vendor-prod AS build
 
 COPY . .
 
+# Garde-fou : `composer dump-env prod` fige le `.env` du contexte dans `.env.local.php`, donc dans l'image. Ce `.env`
+# doit être celui, versionné et sans secret, de Symfony. Un orchestrateur (Dokploy : onglet Environment) qui écrit
+# SON `.env` à la racine du dépôt l'écraserait : on refuse alors de construire plutôt que de figer des secrets.
+RUN set -eu; \
+    if ! grep -q '^DATABASE_URL=' .env || ! grep -Eq '^APP_SECRET=("")?$' .env; then \
+        echo "ERREUR : le .env du contexte de build n'est pas le .env versionné de Symfony (DATABASE_URL absent ou APP_SECRET non vide)." >&2; \
+        echo "Un fichier .env écrit par l'orchestrateur a probablement écrasé celui du dépôt : placer le compose dans un sous-dossier (deploy/dokploy/)." >&2; \
+        exit 1; \
+    fi
+
 # Les fichiers d'environnement de dev/test (secrets publics de dev) n'ont rien à faire dans l'image.
 RUN rm -rf .env.dev .env.test docker \
     && mkdir -p var public/uploads/products public/media/cache \
@@ -172,10 +182,10 @@ RUN mkdir -p /var/www/html/public/uploads/products /var/www/html/public/media/ca
 USER 101
 
 # ---------------------------------------------------------------------------------------------------------
-# web-dokploy : `web` + hôte et HSTS paramétrables (déploiement Dokploy, compose.dokploy.yaml).
+# web-dokploy : `web` + hôte et HSTS paramétrables (déploiement Dokploy, deploy/dokploy/compose.yaml).
 # Le script d'entrée de l'image nginx officielle rend /etc/nginx/templates/*.template (envsubst, seules les
 # variables d'environnement DÉFINIES sont substituées : $uri, $host... restent intacts) vers /etc/nginx/conf.d/.
-# compose.dokploy.yaml monte un tmpfs sur conf.d (système de fichiers en lecture seule). La conf de `web` reste
+# deploy/dokploy/compose.yaml monte un tmpfs sur conf.d (système de fichiers en lecture seule). La conf de `web` reste
 # la source unique : le gabarit en est dérivé par sed, aucune duplication.
 #   NGINX_SERVER_NAME : nom d'hôte servi (tout autre Host reçoit 444) ; PHP_FPM_HOST : hôte de php-fpm ;
 #   HSTS_MAX_AGE : durée HSTS en secondes (en-tête posé ici, Traefik n'en pose pas).

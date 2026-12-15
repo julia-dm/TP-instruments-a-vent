@@ -1,6 +1,6 @@
 # Préproduction sur Dokploy (https://julia.cf2m.tech)
 
-Cette fiche décrit le déploiement de la préproduction avec **Dokploy** (Traefik intégré, certificat Let's Encrypt). Elle complète `vps-preprod.md` (préproduction locale avec Caddy, inchangée). Fichiers concernés : `compose.dokploy.yaml`, `.env.dokploy.dist`, cible Docker `web-dokploy` (`docker/php/Dockerfile`), `docker/nginx/dokploy-hsts.conf.template`.
+Cette fiche décrit le déploiement de la préproduction avec **Dokploy** (Traefik intégré, certificat Let's Encrypt). Elle complète `vps-preprod.md` (préproduction locale avec Caddy, inchangée). Fichiers concernés : `deploy/dokploy/compose.yaml`, `.env.dokploy.dist`, cible Docker `web-dokploy` (`docker/php/Dockerfile`), `docker/nginx/dokploy-hsts.conf.template`.
 
 Rappel : le déploiement sur un serveur réel n'intervient qu'après un passage d'`auditeur-securite`.
 
@@ -15,7 +15,7 @@ Seul `nginx` est relié au réseau `dokploy-network` (par Dokploy). Tous les aut
 
 - Un serveur avec Dokploy installé et fonctionnel (Traefik écoute sur les ports 80 et 443, ouverts au public).
 - DNS : un enregistrement **A** (et **AAAA** si IPv6) `julia.cf2m.tech` vers l'IP du serveur Dokploy. Vérifier : `dig +short julia.cf2m.tech`. Let's Encrypt échoue tant que le DNS n'est pas propagé.
-- Le dépôt Git accessible depuis Dokploy (GitHub connecté, ou clé de déploiement), avec la branche à déployer contenant `compose.dokploy.yaml`.
+- Le dépôt Git accessible depuis Dokploy (GitHub connecté, ou clé de déploiement), avec la branche à déployer contenant `deploy/dokploy/compose.yaml`.
 - Le serveur construit les images (le build prend plusieurs minutes la première fois) : prévoir 2 Go de RAM libres et quelques Go de disque.
 
 ## 2. Créer le projet et l'application
@@ -23,12 +23,14 @@ Seul `nginx` est relié au réseau `dokploy-network` (par Dokploy). Tous les aut
 1. Dokploy : **Projects** -> **Create Project** (ex. `souffle-anche`).
 2. Dans le projet : **Create Service** -> **Compose**.
 3. Type de compose : **Docker Compose** (pas « Stack » : le build sur le serveur n'est géré qu'en mode Compose).
-4. Onglet **General**, source **Git** : dépôt, **branche** (celle à déployer), **Compose Path** : `compose.dokploy.yaml`. Enregistrer.
+4. Onglet **General**, source **Git** : dépôt, **branche** (celle à déployer), **Compose Path** : `./deploy/dokploy/compose.yaml` (et non à la racine : voir l'encadré ci-dessous). Enregistrer.
 5. Laisser **Isolated Deployments** désactivé (réglage par défaut), c'est la configuration testée ici.
 
 ## 3. Variables d'environnement
 
-Onglet **Environment** : coller le contenu de `.env.dokploy.dist` et remplacer chaque `CHANGE_ME`. Ces valeurs sont écrites dans un `.env` à côté du compose ; elles ne sont **jamais** à committer.
+Onglet **Environment** : coller le contenu de `.env.dokploy.dist` et remplacer chaque `CHANGE_ME`. Ces valeurs sont écrites par Dokploy dans un `.env` placé **dans le dossier du fichier compose** (`/etc/dokploy/compose/<app>/code/deploy/dokploy/.env`) ; elles ne sont **jamais** à committer.
+
+> **Piège évité : le `.env` de Dokploy écrasait celui de Symfony.** Dokploy écrit l'onglet Environment dans `dirname(Compose Path)/.env` (code source : `getCreateEnvFileCommand`, `packages/server/src/utils/builders/compose.ts`) et lance `docker compose --env-file <ce .env>`. Avec un compose à la racine, ce fichier remplaçait le `.env` versionné (qui définit `DATABASE_URL` et les valeurs par défaut non secrètes). `COPY . .` l'embarquait dans l'image : `cache:warmup` échouait (`DATABASE_URL` introuvable) et, pire, `composer dump-env prod` aurait figé `APP_SECRET` et le mot de passe de la base dans `.env.local.php`, donc dans l'image. Le compose vit donc dans `deploy/dokploy/` (le dossier `deploy` est exclu du contexte de build par `.dockerignore`), et l'étape `build` du Dockerfile refuse de construire si le `.env` du contexte n'a pas de `DATABASE_URL` ou si `APP_SECRET` n'est pas vide. Ne jamais remettre le Compose Path à la racine.
 
 ```bash
 # À lancer sur votre poste, une fois par secret (hexadécimal : rien à protéger)
@@ -85,7 +87,7 @@ Le mot de passe passe par la variable d'environnement de la commande (il ne figu
 
 Le service `seed` est dans le profil `demo` et refuse de tourner sans `SEED_CONFIRM=wipe-database`. Le terminal Dokploy ne sait pas lancer un service absent (il n'est pas démarré). Deux voies :
 
-- Via SSH sur le serveur, dans le dossier du compose cloné par Dokploy (`/etc/dokploy/compose/<nom-de-l-application>/code`) : `docker compose -p <nom-du-projet-compose> -f compose.dokploy.yaml --env-file ../.env --profile demo run --rm -e SEED_CONFIRM=wipe-database seed`. Le `.env` de Dokploy doit contenir `DEMO_ADMIN_PASSWORD` et `DEMO_CLIENT_PASSWORD`.
+- Via SSH sur le serveur, dans le dossier du compose cloné par Dokploy (`/etc/dokploy/compose/<nom-de-l-application>/code`) : `docker compose -p <nom-du-projet-compose> -f deploy/dokploy/compose.yaml --env-file deploy/dokploy/.env --profile demo run --rm -e SEED_CONFIRM=wipe-database seed`. Le `.env` de Dokploy doit contenir `DEMO_ADMIN_PASSWORD` et `DEMO_CLIENT_PASSWORD`.
 - Ou, dans l'onglet Environment, ajouter temporairement `COMPOSE_PROFILES=demo`, `SEED_CONFIRM=wipe-database` et les deux mots de passe de démo, déployer, puis **retirer immédiatement** `COMPOSE_PROFILES` et `SEED_CONFIRM` avant tout autre déploiement (sinon chaque déploiement viderait la base).
 
 Comptes de démo : `admin@instruments.test` et `client@instruments.test`, avec les mots de passe saisis (jamais ceux d'un compte réel).
@@ -150,7 +152,7 @@ Volumes nommés (persistants entre déploiements, jamais supprimés par un simpl
 
 ## Différences avec `vps-preprod.md` (préproduction locale Caddy)
 
-| Sujet | Local (`compose.preprod.yaml`) | Dokploy (`compose.dokploy.yaml`) |
+| Sujet | Local (`compose.preprod.yaml`) | Dokploy (`deploy/dokploy/compose.yaml`) |
 |-------|--------------------------------|----------------------------------|
 | TLS / routage | Caddy, `tls internal` | Traefik, Let's Encrypt, domaine saisi dans Dokploy |
 | Ports hôte | 443/80/8026 publiés sur 127.0.0.1 | aucun `ports:` (`expose` seulement) |

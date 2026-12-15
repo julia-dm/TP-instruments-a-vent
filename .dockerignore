@@ -40,6 +40,7 @@ phpstan.dist.neon
 # Docker et CI : pas dans l'image (le Dockerfile et les confs sont référencés par le contexte, voir « !docker »)
 compose.yaml
 compose.*.yaml
+deploy
 .github
 
 # Images de démo : les 36 photos de public/uploads/products/ DOIVENT rester dans l'image

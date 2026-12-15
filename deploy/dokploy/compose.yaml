@@ -5,7 +5,7 @@
 #   - pas de sous-réseau fixe (réseau `default` géré par Docker, aucun conflit possible sur le serveur) ;
 #   - migrations automatiques à chaque déploiement (service `migrate`) ; `seed` reste manuel (profil `demo` + garde-fou).
 #
-# Variables : saisies dans l'onglet Environment de Dokploy (écrites dans un `.env` à côté de ce fichier). Modèle : .env.dokploy.dist.
+# Variables : saisies dans l'onglet Environment de Dokploy (écrites dans un `.env` dans le dossier de ce fichier, donc PAS à la racine du dépôt : voir le piège dans la fiche). Modèle : .env.dokploy.dist.
 # Aucun secret ici : `${VAR:?}` fait échouer le déploiement si une variable obligatoire manque.
 # Aucun bind mount vers le dépôt (recloné à chaque déploiement) : seulement des volumes nommés (persistants).
 
@@ -29,7 +29,7 @@ x-app-env: &app-env
 x-php: &php
   image: souffle-anche-dokploy-php
   build:
-    context: .
+    context: ../..
     dockerfile: docker/php/Dockerfile
     target: prod
   environment: *app-env
@@ -42,7 +42,7 @@ services:
   nginx:
     image: souffle-anche-dokploy-web
     build:
-      context: .
+      context: ../..
       dockerfile: docker/php/Dockerfile
       target: web-dokploy
     restart: unless-stopped
@@ -160,7 +160,7 @@ services:
     restart: "no"
     image: souffle-anche-dokploy-seed
     build:
-      context: .
+      context: ../..
       dockerfile: docker/php/Dockerfile
       target: seed
     environment:
