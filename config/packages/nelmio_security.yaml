@@ -4,6 +4,7 @@
 #
 # Nonces : `csp_nonce('script')` / `csp_nonce('style')` dans les gabarits (importmap, script de thème,
 # <meta name="csp-nonce"> pour Turbo). Le bundle ajoute le nonce à la directive correspondante.
+# Matomo (templates/_matomo.html.twig, prod seulement) : https://matomo.cf2m.tech dans script-src, img-src et connect-src.
 # Aucun attribut `style="..."` ni script inline hors nonce dans les pages du site (seuls les e-mails en ont,
 # et ils ne sont pas servis par le navigateur).
 # Aucune feuille CSS ne doit être importée depuis le JS : AssetMapper la rendrait en `data:application/javascript,`
@@ -25,11 +26,11 @@ when@prod:
                 browser_adaptive:
                     enabled: false
                 default-src: ["'self'"]
-                script-src: ["'self'"]
+                script-src: ["'self'", 'https://matomo.cf2m.tech']
                 style-src: ["'self'"]
-                img-src: ["'self'", 'data:']
+                img-src: ["'self'", 'data:', 'https://matomo.cf2m.tech']
                 font-src: ["'self'"]
-                connect-src: ["'self'"]
+                connect-src: ["'self'", 'https://matomo.cf2m.tech']
                 form-action: ["'self'"]
                 base-uri: ["'self'"]
                 object-src: ["'none'"]
@@ -43,11 +44,11 @@ when@test:
                 browser_adaptive:
                     enabled: false
                 default-src: ["'self'"]
-                script-src: ["'self'"]
+                script-src: ["'self'", 'https://matomo.cf2m.tech']
                 style-src: ["'self'"]
-                img-src: ["'self'", 'data:']
+                img-src: ["'self'", 'data:', 'https://matomo.cf2m.tech']
                 font-src: ["'self'"]
-                connect-src: ["'self'"]
+                connect-src: ["'self'", 'https://matomo.cf2m.tech']
                 form-action: ["'self'"]
                 base-uri: ["'self'"]
                 object-src: ["'none'"]
@@ -63,11 +64,11 @@ when@dev:
                 browser_adaptive:
                     enabled: false
                 default-src: ["'self'"]
-                script-src: ["'self'"]
+                script-src: ["'self'", 'https://matomo.cf2m.tech']
                 style-src: ["'self'"]
-                img-src: ["'self'", 'data:']
+                img-src: ["'self'", 'data:', 'https://matomo.cf2m.tech']
                 font-src: ["'self'"]
-                connect-src: ["'self'"]
+                connect-src: ["'self'", 'https://matomo.cf2m.tech']
                 form-action: ["'self'"]
                 base-uri: ["'self'"]
                 object-src: ["'none'"]

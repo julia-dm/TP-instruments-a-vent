@@ -1,0 +1,8 @@
+{# Surcharge du gabarit de base d'EasyAdmin : ajoute la mesure d'audience Matomo (prod seulement) au back-office,
+   comme sur le site public (templates/base.html.twig). `@!EasyAdmin` désigne le gabarit d'origine du bundle. #}
+{% extends '@!EasyAdmin/layout.html.twig' %}
+
+{% block head_javascript %}
+    {{ parent() }}
+    {% if app.environment == 'prod' %}{{ include('_matomo.html.twig') }}{% endif %}
+{% endblock %}

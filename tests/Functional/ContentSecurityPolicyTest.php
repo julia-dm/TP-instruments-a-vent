@@ -71,13 +71,14 @@ final class ContentSecurityPolicyTest extends WebTestCase
     private function verifierPolitique(?string $politique, string $html, string $contexte = ''): void
     {
         self::assertNotNull($politique, 'En-tête Content-Security-Policy absent. '.$contexte);
-        // connect-src et font-src valent 'self' comme default-src : Nelmio les omet de l'en-tête (même effet).
-        foreach (["default-src 'self'", "img-src 'self' data:", "form-action 'self'", "base-uri 'self'", "object-src 'none'", "frame-ancestors 'self'"] as $directive) {
+        // font-src vaut 'self' comme default-src : Nelmio l'omet de l'en-tête (même effet).
+        // Matomo (matomo.cf2m.tech) est autorisé dans script-src, img-src et connect-src.
+        foreach (["default-src 'self'", "img-src 'self' data: https://matomo.cf2m.tech", "connect-src 'self' https://matomo.cf2m.tech", "form-action 'self'", "base-uri 'self'", "object-src 'none'", "frame-ancestors 'self'"] as $directive) {
             self::assertStringContainsString($directive, $politique, $contexte);
         }
         self::assertStringNotContainsString("'unsafe-inline'", $politique, $contexte);
         self::assertStringNotContainsString("'unsafe-eval'", $politique, $contexte);
-        self::assertSame(1, preg_match("/script-src 'self' 'nonce-([^']+)'/", $politique, $script), 'script-src avec nonce. '.$contexte);
+        self::assertSame(1, preg_match("/script-src 'self' https:\/\/matomo\.cf2m\.tech 'nonce-([^']+)'/", $politique, $script), 'script-src avec nonce. '.$contexte);
         self::assertMatchesRegularExpression("/style-src 'self' 'nonce-[^']+'/", $politique, $contexte);
 
         // L'importmap ne doit contenir aucune URL `data:` (CSS importée depuis le JS) : `script-src 'self'` la bloquerait.

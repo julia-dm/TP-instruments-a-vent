@@ -1,0 +1,35 @@
+{# Mesure d'audience Matomo (matomo.cf2m.tech, site 2), rendue en prod seulement : site public (base.html.twig)
+   et back-office (bundles/EasyAdminBundle/layout.html.twig).
+   - Autorisée par le nonce de la CSP ; l'hôte https://matomo.cf2m.tech figure dans script-src, img-src et connect-src
+     (config/packages/nelmio_security.yaml).
+   - Turbo Drive ne recharge pas la page : chaque navigation suivante est comptée sur l'événement `turbo:load`.
+   - Le garde-fou `_matomoInitialise` évite un double comptage si Turbo réexécute ce script de <head>. #}
+<script nonce="{{ csp_nonce('script') }}">
+    (function () {
+        if (window._matomoInitialise) { return; }
+        window._matomoInitialise = true;
+
+        var _paq = window._paq = window._paq || [];
+        _paq.push(['trackPageView']);
+        _paq.push(['enableLinkTracking']);
+        var u = 'https://matomo.cf2m.tech/';
+        _paq.push(['setTrackerUrl', u + 'matomo.php']);
+        _paq.push(['setSiteId', '2']);
+        var d = document, g = d.createElement('script'), s = d.getElementsByTagName('script')[0];
+        g.async = true; g.src = u + 'matomo.js'; s.parentNode.insertBefore(g, s);
+
+        // Navigations Turbo : `turbo:load` part aussi au premier chargement, ignoré car l'URL n'a pas changé.
+        // window._paq (et non la variable locale) : matomo.js remplace le tableau par le traceur une fois chargé.
+        var urlPrecedente = window.location.href;
+        document.addEventListener('turbo:load', function () {
+            var url = window.location.href;
+            if (url === urlPrecedente) { return; }
+            window._paq.push(['setReferrerUrl', urlPrecedente]);
+            window._paq.push(['setCustomUrl', url]);
+            window._paq.push(['setDocumentTitle', document.title]);
+            window._paq.push(['trackPageView']);
+            window._paq.push(['enableLinkTracking']);
+            urlPrecedente = url;
+        });
+    })();
+</script>
