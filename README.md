@@ -87,6 +87,12 @@ docker compose exec php php bin/console doctrine:fixtures:load -n
 | Administrateur | `admin@instruments.test` | `admin1234` | back-office <http://localhost:8000/admin> (`ROLE_ADMIN`) |
 | Client | `client@instruments.test` | `motdepasse` | compte client, commandes de démo (connexion sur `/connexion`) |
 
+    Compte     │     E-mail (login)      │           Mot de passe            │
+├────────────────┼─────────────────────────┼───────────────────────────────────┤
+│ Administrateur │ admin@instruments.test  │ la valeur de DEMO_ADMIN_PASSWORD  │
+├────────────────┼─────────────────────────┼───────────────────────────────────┤
+│ Client         │ client@instruments.test │ la valeur de DEMO_CLIENT_PASSWORD
+
 Paiement : la passerelle `fake` est active en dev (simulation : succès, échec, abandon).
 
 ## Qualité du code
