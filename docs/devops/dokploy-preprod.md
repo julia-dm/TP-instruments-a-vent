@@ -88,6 +88,10 @@ Le mot de passe passe par la variable d'environnement de la commande (il ne figu
 Le service `seed` est dans le profil `demo` et refuse de tourner sans `SEED_CONFIRM=wipe-database`. Le terminal Dokploy ne sait pas lancer un service absent (il n'est pas démarré). Deux voies :
 
 - Via SSH sur le serveur, dans le dossier du compose cloné par Dokploy (`/etc/dokploy/compose/<nom-de-l-application>/code`) : `docker compose -p <nom-du-projet-compose> -f deploy/dokploy/compose.yaml --env-file deploy/dokploy/.env --profile demo run --rm -e SEED_CONFIRM=wipe-database seed`. Le `.env` de Dokploy doit contenir `DEMO_ADMIN_PASSWORD` et `DEMO_CLIENT_PASSWORD`.
+  - Ce `.env` n'est écrit qu'**au déploiement** : après avoir ajouté ces deux variables dans l'onglet Environment, faire **Save puis Deploy** avant de lancer le seed. Sinon le service `seed` (qui tourne en `APP_ENV=dev`) échoue : `Fixtures de démo refusées en environnement « dev » : la variable DEMO_ADMIN_PASSWORD doit être définie (non vide).`
+  - Contrôle sans afficher les secrets (seuls le nom et le premier caractère de chaque valeur apparaissent) : `grep -o '^DEMO_[A-Z_]*=.' deploy/dokploy/.env` (deux lignes attendues).
+  - Exemple : `ls /etc/dokploy/compose/` donne le nom du dossier de l'application ; le nom du projet compose (`-p`) est le préfixe des noms de conteneurs, par exemple `julia-souffleanche-zcibuz` (conteneur `julia-souffleanche-zcibuz-migrate-1`).
+  - Alternative sans redéploiement : ajouter `-e DEMO_ADMIN_PASSWORD='…' -e DEMO_CLIENT_PASSWORD='…'` à `docker compose ... run`. Le mot de passe reste alors dans l'historique du shell (un espace initial est souvent ignoré par l'historique, mais ce n'est pas garanti).
 - Ou, dans l'onglet Environment, ajouter temporairement `COMPOSE_PROFILES=demo`, `SEED_CONFIRM=wipe-database` et les deux mots de passe de démo, déployer, puis **retirer immédiatement** `COMPOSE_PROFILES` et `SEED_CONFIRM` avant tout autre déploiement (sinon chaque déploiement viderait la base).
 
 Comptes de démo : `admin@instruments.test` et `client@instruments.test`, avec les mots de passe saisis (jamais ceux d'un compte réel).
@@ -149,6 +153,12 @@ Volumes nommés (persistants entre déploiements, jamais supprimés par un simpl
 - [ ] Interface Mailpit non exposée, ou exposée seulement avec un mot de passe fort.
 - [ ] Sauvegarde de `database_data` et `uploads` configurée et restauration testée.
 - [ ] Pare-feu du serveur : 80, 443 (et SSH) seulement ; MariaDB et php-fpm ne sont jamais publiés.
+
+## 13. Dépannage
+
+- **`migrate` en `Exited (0)`** : normal. C'est un service ponctuel (`restart: "no"`) relancé à chaque déploiement. Un code de sortie différent de 0 signale un échec : `docker logs <projet>-migrate-1`.
+- **`Error response from daemon: No such image: axllent/mailpit:v1.34`** à la création du conteneur : le tag existe, c'est un échec de téléchargement (réseau instable ou limite de pulls anonymes de Docker Hub). Relancer le déploiement. Si l'erreur revient, `docker pull axllent/mailpit:v1.34` en SSH affiche la cause ; `toomanyrequests` se règle par `docker login` sur le serveur, ou par des identifiants Docker Hub renseignés dans Dokploy. Constaté une fois, résolu par un redéploiement.
+- **`Environment variable not found: "DATABASE_URL"`** au build : le Compose Path est resté à la racine. Voir l'encadré « Piège évité » (section 3).
 
 ## Différences avec `vps-preprod.md` (préproduction locale Caddy)
 
